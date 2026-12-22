@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Clock3, LoaderCircle, MapPin, RefreshCw } from "lucide-react";
+import { CalendarDays, Clock3, Download, LoaderCircle, MapPin, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requestAuth } from "@/lib/auth-client";
+import { downloadPaymentInvoice } from "@/lib/payment-invoice";
 import { cn } from "@/lib/utils";
 
 type DoctorSummary = {
@@ -161,9 +162,10 @@ export function PatientAppointments() {
                 {payment.bankTransactionId && <p className="mt-1 text-xs text-muted-foreground">Bank reference: {payment.bankTransactionId}</p>}
                 <p className="mt-1 text-xs text-muted-foreground">{new Date(payment.paidAt || payment.createdAt).toLocaleDateString()}</p>
               </div>
-              <div className="flex items-center justify-between gap-4 sm:justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
                 <p className="font-semibold">{payment.currency} {payment.amount.toLocaleString()}</p>
                 <Badge variant={statusVariant}>{payment.status}</Badge>
+                {payment.status === "Paid" && <button type="button" onClick={() => downloadPaymentInvoice({ transactionId: payment.tranId, bookingReference: bookingId, bankTransactionId: payment.bankTransactionId, amount: payment.amount, currency: payment.currency, paidAt: payment.paidAt, createdAt: payment.createdAt })} className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium hover:bg-muted"><Download aria-hidden="true" className="size-3.5" />Download invoice</button>}
               </div>
             </article>;
           })}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Payment records will appear here when you start a payment.</p>}
