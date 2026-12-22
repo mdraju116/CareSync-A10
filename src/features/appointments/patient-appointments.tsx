@@ -27,6 +27,18 @@ type PatientAppointment = {
   status: "Pending" | "Confirmed" | "In-Progress" | "Completed" | "Cancelled";
 };
 
+type PatientPayment = {
+  _id: string;
+  appointment: string | { _id: string };
+  tranId: string;
+  bankTransactionId?: string;
+  amount: number;
+  currency: string;
+  status: "Pending" | "Paid" | "Failed" | "Cancelled";
+  paidAt?: string;
+  createdAt: string;
+};
+
 const statusVariant = {
   Pending: "warning",
   Confirmed: "success",
@@ -72,6 +84,7 @@ function AppointmentCard({ appointment, onCancel, cancelling }: {
 export function PatientAppointments() {
   const [upcoming, setUpcoming] = useState<PatientAppointment[]>([]);
   const [completed, setCompleted] = useState<PatientAppointment[]>([]);
+  const [payments, setPayments] = useState<PatientPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -79,15 +92,17 @@ export function PatientAppointments() {
   const loadAppointments = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const [upcomingResult, completedResult] = await Promise.all([
+    const [upcomingResult, completedResult, paymentsResult] = await Promise.all([
       requestAuth<PatientAppointment[]>("appointments/my/upcoming", { method: "GET" }),
       requestAuth<PatientAppointment[]>("appointments/my/completed", { method: "GET" }),
+      requestAuth<PatientPayment[]>("payments/my", { method: "GET" }),
     ]);
-    if (!upcomingResult.success || !completedResult.success) {
-      setError(!upcomingResult.success ? upcomingResult.message : !completedResult.success ? completedResult.message : "Appointments could not be loaded.");
+    if (!upcomingResult.success || !completedResult.success || !paymentsResult.success) {
+      setError(!upcomingResult.success ? upcomingResult.message : !completedResult.success ? completedResult.message : !paymentsResult.success ? paymentsResult.message : "Your records could not be loaded.");
     } else {
       setUpcoming(upcomingResult.data);
       setCompleted(completedResult.data);
+      setPayments(paymentsResult.data);
     }
     setLoading(false);
   }, []);
@@ -126,6 +141,31 @@ export function PatientAppointments() {
         <CardContent>
           {loading ? <p className="text-sm text-muted-foreground">Loading visit history…</p> : completed.length ? <div className="space-y-3">{completed.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={cancelAppointment} cancelling={false} />)}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Completed visits will appear here.</p>}
           {!loading && error && <button type="button" onClick={() => void loadAppointments()} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mt-3")}><RefreshCw aria-hidden="true" className="mr-2 size-4" />Try again</button>}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Payment history</CardTitle>
+          <CardDescription>Transaction records and booking references linked to your account.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loading ? <p className="text-sm text-muted-foreground">Loading payment history…</p> : payments.length ? <div className="space-y-3">{payments.map((payment) => {
+            const bookingId = typeof payment.appointment === "string" ? payment.appointment : payment.appointment._id;
+            const statusVariant = payment.status === "Paid" ? "success" : payment.status === "Pending" ? "warning" : "outline";
+            return <article key={payment._id} className="grid gap-3 rounded-xl border p-4 sm:grid-cols-[1fr_auto] sm:items-center">
+              <div className="min-w-0">
+                <p className="font-medium">Transaction {payment.tranId}</p>
+                <p className="mt-1 truncate text-sm text-muted-foreground">Booking reference: {bookingId}</p>
+                {payment.bankTransactionId && <p className="mt-1 text-xs text-muted-foreground">Bank reference: {payment.bankTransactionId}</p>}
+                <p className="mt-1 text-xs text-muted-foreground">{new Date(payment.paidAt || payment.createdAt).toLocaleDateString()}</p>
+              </div>
+              <div className="flex items-center justify-between gap-4 sm:justify-end">
+                <p className="font-semibold">{payment.currency} {payment.amount.toLocaleString()}</p>
+                <Badge variant={statusVariant}>{payment.status}</Badge>
+              </div>
+            </article>;
+          })}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Payment records will appear here when you start a payment.</p>}
+          <p className="mt-4 text-xs text-muted-foreground">Payment records are shown from the backend. Downloadable invoices are being added in a later step.</p>
         </CardContent>
       </Card>
     </div>
