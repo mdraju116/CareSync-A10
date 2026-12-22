@@ -1,16 +1,16 @@
 # CareSync Frontend
 
-CareSync is a responsive telehealth and specialist care interface built with Next.js App Router, React, TypeScript, and Tailwind CSS. It connects to the CareSync Express API and uses the backend’s HttpOnly authentication cookie.
+CareSync is a responsive telehealth and specialist care interface built with Next.js App Router, React, TypeScript, and Tailwind CSS. It connects to the CareSync Express API for directory data, authentication, appointments, payments, and role-specific workflows.
 
 ## Requirements
 
 - Node.js 20 or newer
 - npm
-- A running CareSync backend, or the deployed API
+- A running CareSync backend or the deployed API
 
 ## Setup
 
-Install dependencies and create a local environment file:
+Install dependencies:
 
 ```bash
 npm install
@@ -22,9 +22,9 @@ Create `.env.local` in this directory:
 NEXT_PUBLIC_API_URL=https://care-sync-a10-backend.vercel.app/api
 ```
 
-For a local backend, use its local API origin, for example `http://localhost:5000/api`. The backend must allow the frontend origin in CORS and credentialed requests. Keep private API keys in the backend environment; `NEXT_PUBLIC_*` values are visible to browsers.
+For a local backend, set the API base URL to its local origin, for example `http://localhost:5000/api`. Configure the backend CORS allowlist for the frontend origin and allow credentialed requests. Values prefixed with `NEXT_PUBLIC_` are exposed to browsers; keep private keys in the backend environment.
 
-## Development and production checks
+## Development and checks
 
 ```bash
 npm run dev
@@ -34,31 +34,46 @@ npm run build
 npm start
 ```
 
-The development server defaults to `http://localhost:3000`.
+The development server defaults to `http://localhost:3000`. Run typecheck, lint, and build sequentially because Next.js generates type files during builds.
 
-## Main routes
+## Routes
 
-- `/` — landing page and featured directory content
-- `/doctors` and `/doctors/[doctorId]` — searchable specialists and profiles
-- `/departments` — active care departments
-- `/login` and `/register` — patient and doctor account access
-- `/dashboard/patient` — appointments and payment history
-- `/dashboard/operator` — schedule, patient queue, and analytics
-- `/dashboard/admin` — platform overview and doctor applications
-- `/ai-assistant` — patient-only general health information assistant
-- `/profile` — authenticated account profile and photo
-- `/about` and `/contact` — information and support request pages
+| Route | Access | Features |
+| --- | --- | --- |
+| `/` | Public | Landing page and featured directory content |
+| `/doctors` | Public | Search, filters, and pagination |
+| `/doctors/[doctorId]` | Public | Doctor profile, availability, and save control for patients |
+| `/departments` | Public | Active departments with links to filtered doctors |
+| `/login`, `/register` | Public | Patient and doctor account access |
+| `/dashboard/patient` | Patient | Upcoming and completed appointments, cancellation, payment history, invoices, and saved specialists |
+| `/dashboard/operator` | Doctor | Slot management, patient queue, consultation notes, prescriptions, and analytics |
+| `/dashboard/admin` | Admin | Doctor application review, verification, user accounts, and transaction audit |
+| `/ai-assistant` | Patient | General health information and directory suggestions |
+| `/profile` | Signed in | Profile details and photo management |
+| `/about`, `/contact` | Public | Product information and support requests |
 
-Private API calls include browser credentials so the backend can read its HttpOnly session cookie. The browser never reads or stores the JWT. Dashboard components fetch private data after the session check.
+## API and authentication
+
+Public server-rendered reads use `getApiData` from `src/lib/api-client.ts`. Browser requests use `requestAuth` from `src/lib/auth-client.ts`, which sets `credentials: "include"` so the browser sends the backend's HttpOnly `caresync_session` cookie. The frontend never reads or stores the JWT. The backend remains responsible for authorization on every private route.
+
+The backend uses the roles `User` (patient), `Operator` (doctor), and `Admin` (administrator). Relevant private API routes include:
+
+- Patient appointments: `GET /appointments/my/upcoming`, `GET /appointments/my/completed`, and `PATCH /appointments/:appointmentId/cancel`
+- Patient payments: `GET /payments/my`
+- Operator availability: `GET /slots/me`, `POST /slots`, `PATCH /slots/:slotId`, and `DELETE /slots/:slotId`
+- Operator queue and consultation: `GET /appointments/operator/queue` plus the appointment progress, attendance, consultation, and prescription routes
+- Admin review and audit: doctor application/status/verification routes, `GET /payments/admin`, `GET /users/admin`, and `PATCH /users/:userId/admin`
+- Profile: `GET /users/me`, `PATCH /users/me`, and `POST /users/me/avatar`
+
+API responses use `{ success, message, data }`. Data-driven pages handle loading, empty, and error states. Check the backend route, controller, validation, and service before changing a request or response shape.
+
+## Persistence and data limits
+
+- Saved specialists are stored in this browser's local storage. They are not synchronized across devices.
+- Downloadable invoices are generated from the authenticated patient's backend payment record and are available for records marked `Paid`. Missing doctor details are labeled in the invoice.
+- The backend does not currently expose license document uploads or patient medical-history/symptom records. The interface does not claim to display those records.
 
 ## Deployment
 
-Deploy the project as a Next.js application (Vercel works with the current App Router configuration). Set `NEXT_PUBLIC_API_URL` to the backend API base URL in the deployment environment, then rebuild. Configure the backend CORS allowlist to include the deployed frontend origin and keep cookie credentials enabled. Configure database, payment, AI, and image hosting secrets only in the backend environment.
-
-## Current backend contract limits
-
-- Payment history is available at the authenticated `GET /api/payments/my` endpoint.
-- Admin transaction and user account management use admin-only `GET /api/payments/admin` and `GET/PATCH /api/users/admin` routes.
-- The backend does not expose license document uploads or medical history/symptom records.
-- Payment records do not include a backend-generated receipt file; CareSync invoice downloads are generated from the authenticated patient’s payment record in the frontend.
+Deploy as a Next.js application. Set `NEXT_PUBLIC_API_URL` to the backend API base URL in the deployment environment and rebuild. Add the deployed frontend origin to backend CORS configuration and keep cookie credentials enabled. Database, payment, AI, and image-hosting secrets belong only in the backend environment.
 
