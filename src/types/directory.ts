@@ -27,3 +27,19 @@ export type DoctorSearchResponse = {
     hasPreviousPage: boolean;
   };
 };
+
+export type DoctorProfile = DoctorSummary & {
+  qualifications: string[];
+  registrationNumber: string;
+  clinicName?: string;
+};
+
+export type AvailableSlot = {
+  _id: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  consultationFee: number;
+  mode: "In-Person" | "Online";
+  isBooked: boolean;
+};
