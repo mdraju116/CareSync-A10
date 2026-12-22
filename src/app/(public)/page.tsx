@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { DepartmentSection } from "@/features/departments/department-section";
 import { FeaturedDoctorsSection } from "@/features/doctors/featured-doctors-section";
+import { HomepageJourneySection } from "@/features/home/homepage-journey-section";
+import { TestimonialCarousel } from "@/features/home/testimonial-carousel";
 
 export default function Home() {
   return (
@@ -96,6 +98,8 @@ export default function Home() {
       </main>
       <FeaturedDoctorsSection />
       <DepartmentSection />
+      <HomepageJourneySection />
+      <TestimonialCarousel />
     </>
   );
 }
