@@ -1,5 +1,6 @@
 import { DashboardOverview } from "@/features/dashboards/dashboard-overview";
+import { PatientAppointments } from "@/features/appointments/patient-appointments";
 
 export default function PatientDashboardPage() {
-  return <DashboardOverview role="User" />;
+  return <div className="space-y-6"><DashboardOverview role="User" /><PatientAppointments /></div>;
 }
