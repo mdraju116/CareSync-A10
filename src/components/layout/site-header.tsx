@@ -1,7 +1,7 @@
 import { HeartPulse, Menu } from "lucide-react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { buttonVariants } from "@/components/ui/button";
+import { AuthActions } from "@/components/layout/auth-actions";
 
 const navigation = [
   { href: "/", label: "Home" },
@@ -36,12 +36,7 @@ export function SiteHeader() {
 
         <div className="hidden items-center gap-2 md:flex">
           <ThemeToggle />
-          <Link className={buttonVariants({ variant: "ghost" })} href="/login">
-            Log in
-          </Link>
-          <Link className={buttonVariants()} href="/register">
-            Create account
-          </Link>
+          <AuthActions />
         </div>
 
         <div className="flex items-center gap-2 md:hidden">
@@ -66,14 +61,7 @@ export function SiteHeader() {
                   {item.label}
                 </Link>
               ))}
-              <div className="mt-1 grid grid-cols-2 gap-2 border-t p-2 pb-1">
-                <Link className={buttonVariants({ size: "sm", variant: "outline" })} href="/login">
-                  Log in
-                </Link>
-                <Link className={buttonVariants({ size: "sm" })} href="/register">
-                  Join CareSync
-                </Link>
-              </div>
+              <div className="mt-1 border-t p-2 pb-1"><AuthActions mobile /></div>
             </nav>
           </details>
         </div>

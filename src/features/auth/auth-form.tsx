@@ -2,10 +2,13 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, HeartPulse, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { loginAccount, registerAccount } from "@/lib/auth-client";
+import { useAuth } from "@/providers/auth-provider";
 
 type AuthMode = "login" | "register";
 type RegistrationRole = "User" | "Operator";
@@ -61,12 +64,17 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [fields, setFields] = useState<FormFields>(emptyFields);
   const [errors, setErrors] = useState<FormErrors>({});
   const [notice, setNotice] = useState("");
+  const [noticeType, setNoticeType] = useState<"error" | "success">("error");
+  const [pending, setPending] = useState(false);
+  const router = useRouter();
+  const { setAuthenticatedUser } = useAuth();
   const isDoctorRegistration = !isLogin && role === "Operator";
 
   function updateField(field: keyof FormFields, value: string) {
     setFields((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
     setNotice("");
+    setNoticeType("error");
   }
 
   function validate(): FormErrors {
@@ -103,13 +111,66 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     return nextErrors;
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors = validate();
     setErrors(nextErrors);
-    setNotice(Object.keys(nextErrors).length === 0
-      ? "Your details are valid. Account submission will be available after authentication integration."
-      : "Review the highlighted fields and try again.");
+    setNoticeType("error");
+    if (Object.keys(nextErrors).length > 0) {
+      setNotice("Review the highlighted fields and try again.");
+      return;
+    }
+
+    setPending(true);
+    setNotice("");
+    const result = isLogin
+      ? await loginAccount(fields.email.trim(), fields.password)
+      : await registerAccount({
+          name: fields.name.trim(),
+          email: fields.email.trim(),
+          password: fields.password,
+          role,
+          ...(fields.phone.trim() ? { phone: fields.phone.trim() } : {}),
+          ...(isDoctorRegistration
+            ? {
+                doctor: {
+                  specialty: fields.specialty.trim(),
+                  qualifications: fields.qualifications.split(/[\n,]/).map((item) => item.trim()).filter(Boolean),
+                  registrationNumber: fields.registrationNumber.trim(),
+                  consultationFee: Number(fields.consultationFee),
+                  location: { city: fields.city.trim(), address: fields.address.trim() },
+                  ...(fields.clinicName.trim() ? { clinicName: fields.clinicName.trim() } : {}),
+                },
+              }
+            : {}),
+        });
+    setPending(false);
+
+    if (!result.success) {
+      setNotice(result.message);
+      return;
+    }
+
+    setAuthenticatedUser(result.data.user);
+    if (isLogin) {
+      const requestedPath = new URLSearchParams(window.location.search).get("next");
+      let safePath = "/";
+      if (requestedPath) {
+        try {
+          const target = new URL(requestedPath, window.location.origin);
+          if (target.origin === window.location.origin) safePath = `${target.pathname}${target.search}${target.hash}`;
+        } catch {
+          safePath = "/";
+        }
+      }
+      router.replace(safePath);
+      return;
+    }
+
+    setNoticeType("success");
+    setNotice(role === "Operator"
+      ? "Your doctor account has been created and its profile is waiting for review."
+      : "Your patient account has been created.");
   }
 
   function renderInput(field: keyof FormFields, id: string, label: string, options: { type?: string; autoComplete?: string; required?: boolean; placeholder?: string; min?: string; maxLength?: number; step?: string } = {}) {
@@ -127,6 +188,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           onChange={(event) => updateField(field, event.target.value)}
           placeholder={options.placeholder}
           required={options.required}
+          disabled={pending}
           step={options.step}
           type={options.type ?? "text"}
           value={fields[field]}
@@ -161,7 +223,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                     { value: "Operator" as const, title: "Doctor", description: "Create a doctor profile for review." },
                   ]).map((option) => (
                     <label className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors ${role === option.value ? "border-primary bg-primary/5" : "hover:bg-muted/60"}`} key={option.value}>
-                      <input checked={role === option.value} className="mt-1 accent-primary" name="role" onChange={() => { setRole(option.value); setNotice(""); }} type="radio" value={option.value} />
+                      <input checked={role === option.value} className="mt-1 accent-primary" disabled={pending} name="role" onChange={() => { setRole(option.value); setErrors({}); setNotice(""); }} type="radio" value={option.value} />
                       <span><span className="block text-sm font-semibold">{option.title}</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">{option.description}</span></span>
                     </label>
                   ))}
@@ -185,6 +247,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                     aria-invalid={Boolean(errors.qualifications)}
                     className="min-h-24 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 aria-invalid:border-destructive"
                     id="doctor-qualifications"
+                    disabled={pending}
                     name="qualifications"
                     onChange={(event) => updateField("qualifications", event.target.value)}
                     placeholder="One qualification per line"
@@ -201,9 +264,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
               </fieldset>
             )}
 
-            {notice && <p aria-live="polite" className={`rounded-lg px-3 py-2 text-sm ${Object.keys(errors).length === 0 ? "bg-secondary text-secondary-foreground" : "bg-destructive/10 text-destructive"}`}>{notice}</p>}
-            <Button className="h-11 w-full gap-2" size="lg" type="submit">
-              {isLogin ? "Sign in" : "Create account"}<ArrowRight aria-hidden="true" className="size-4" />
+            {notice && <p aria-live="polite" className={`rounded-lg px-3 py-2 text-sm ${noticeType === "success" ? "bg-secondary text-secondary-foreground" : "bg-destructive/10 text-destructive"}`} role={noticeType === "error" ? "alert" : "status"}>{notice}</p>}
+            <Button className="h-11 w-full gap-2" disabled={pending} size="lg" type="submit">
+              {pending ? "Please wait…" : isLogin ? "Sign in" : "Create account"}<ArrowRight aria-hidden="true" className="size-4" />
             </Button>
           </form>
 
@@ -215,7 +278,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           </p>
           <p className="mt-5 flex items-start justify-center gap-2 text-center text-xs leading-5 text-muted-foreground">
             <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-            Your account and health information are handled through CareSync’s secure services.
+            Sign in with your CareSync email and password.
           </p>
         </CardContent>
       </Card>
