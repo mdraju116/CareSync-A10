@@ -36,3 +36,14 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## CareSync project conventions
+
+- Keep App Router pages focused on route composition. Put reusable UI and client-side workflows in `src/features/` and shared primitives in `src/components/`.
+- Inspect the backend route, controller, validation, and service contract before adding or changing API calls. Use `getApiData` for public server-side reads and `requestAuth` for browser requests that need the backend session cookie.
+- API responses use `{ success, message, data }`. Handle loading, empty, and failure states in data-driven pages.
+- Authentication is held in the backend's HttpOnly `caresync_session` cookie. Include credentials through `requestAuth`; never read, store, or expose a JWT in browser code.
+- Keep role checks aligned with backend roles: `User` is a patient, `Operator` is a doctor, and `Admin` is an administrator. The backend remains the authority for access control.
+- Do not invent fields or capabilities when the backend does not provide them. Explain missing data in the UI or ask before changing the backend contract.
+- Saved specialists use browser-local storage and are not synchronized across devices. Keep this limitation clear in product copy.
+- Before committing application changes, run `npm run typecheck`, `npm run lint`, and `npm run build` sequentially from this directory.
