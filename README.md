@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CareSync Frontend
 
-## Getting Started
+CareSync is a responsive telehealth and specialist care interface built with Next.js App Router, React, TypeScript, and Tailwind CSS. It connects to the CareSync Express API and uses the backend’s HttpOnly authentication cookie.
 
-First, run the development server:
+## Requirements
+
+- Node.js 20 or newer
+- npm
+- A running CareSync backend, or the deployed API
+
+## Setup
+
+Install dependencies and create a local environment file:
+
+```bash
+npm install
+```
+
+Create `.env.local` in this directory:
+
+```env
+NEXT_PUBLIC_API_URL=https://care-sync-a10-backend.vercel.app/api
+```
+
+For a local backend, use its local API origin, for example `http://localhost:5000/api`. The backend must allow the frontend origin in CORS and credentialed requests. Keep private API keys in the backend environment; `NEXT_PUBLIC_*` values are visible to browsers.
+
+## Development and production checks
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run typecheck
+npm run lint
+npm run build
+npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The development server defaults to `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Main routes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `/` — landing page and featured directory content
+- `/doctors` and `/doctors/[doctorId]` — searchable specialists and profiles
+- `/departments` — active care departments
+- `/login` and `/register` — patient and doctor account access
+- `/dashboard/patient` — appointments and payment history
+- `/dashboard/operator` — schedule, patient queue, and analytics
+- `/dashboard/admin` — platform overview and doctor applications
+- `/ai-assistant` — patient-only general health information assistant
+- `/profile` — authenticated account profile and photo
+- `/about` and `/contact` — information and support request pages
 
-## Learn More
+Private API calls include browser credentials so the backend can read its HttpOnly session cookie. The browser never reads or stores the JWT. Dashboard components fetch private data after the session check.
 
-To learn more about Next.js, take a look at the following resources:
+## Deployment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Deploy the project as a Next.js application (Vercel works with the current App Router configuration). Set `NEXT_PUBLIC_API_URL` to the backend API base URL in the deployment environment, then rebuild. Configure the backend CORS allowlist to include the deployed frontend origin and keep cookie credentials enabled. Configure database, payment, AI, and image hosting secrets only in the backend environment.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Current backend contract limits
 
-## Deploy on Vercel
+- Payment history is available at the authenticated `GET /api/payments/my` endpoint.
+- The backend does not expose license document uploads, medical history/symptom records, or admin account role/suspension management.
+- Payment records do not include a backend-generated receipt file; CareSync invoice downloads are generated from the authenticated patient’s payment record in the frontend.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

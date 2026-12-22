@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { LoaderCircle, Save, Upload } from "lucide-react";
+import Image from "next/image";
+import { LoaderCircle, Save } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { requestAuth } from "@/lib/auth-client";
 import type { AuthUser } from "@/types/auth";
@@ -58,7 +59,7 @@ export function ProfileForm() {
 
   return <Card><CardHeader><CardTitle>My profile</CardTitle><CardDescription>Manage the account details used across CareSync.</CardDescription></CardHeader><CardContent>
     {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading profile…</p> : <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-4"><div className="grid size-20 place-items-center overflow-hidden rounded-full border bg-muted text-xl font-semibold">{avatarUrl ? <img src={avatarUrl} alt="Profile" className="size-full object-cover" /> : name.slice(0, 1).toUpperCase()}</div><label className="grid gap-1.5 text-sm font-medium">Profile photo <span className="text-xs font-normal text-muted-foreground">PNG, JPEG or WebP · up to 4 MB</span><Input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void uploadAvatar(event)} /></label></div>
+      <div className="flex flex-wrap items-center gap-4"><div className="relative grid size-20 place-items-center overflow-hidden rounded-full border bg-muted text-xl font-semibold">{avatarUrl ? <Image src={avatarUrl} alt="Profile" fill sizes="80px" unoptimized className="object-cover" /> : name.slice(0, 1).toUpperCase()}</div><label className="grid gap-1.5 text-sm font-medium">Profile photo <span className="text-xs font-normal text-muted-foreground">PNG, JPEG or WebP · up to 4 MB</span><Input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void uploadAvatar(event)} /></label></div>
       <form onSubmit={(event) => void save(event)} className="grid max-w-xl gap-4"><label className="grid gap-1.5 text-sm font-medium">Name<Input required minLength={2} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} /></label><label className="grid gap-1.5 text-sm font-medium">Email<Input type="email" value={user?.email || ""} readOnly disabled /></label><label className="grid gap-1.5 text-sm font-medium">Phone<Input maxLength={30} value={phone} onChange={(event) => setPhone(event.target.value)} /></label><p className="text-sm text-muted-foreground">Account role: {user?.role}</p><Button className="w-fit gap-2" disabled={saving}>{saving ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}{saving ? "Saving…" : "Save profile"}</Button></form>
     </div>}
     {error && <p role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}{notice && <p role="status" className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">{notice}</p>}

@@ -24,13 +24,15 @@ export function OperatorQueue() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadQueue = useCallback(async () => {
-    setLoading(true);
     const result = await requestAuth<QueueItem[]>("appointments/operator/queue", { method: "GET" });
     if (result.success) { setQueue(result.data); setError(null); }
     else setError(result.message);
     setLoading(false);
   }, []);
-  useEffect(() => { void loadQueue(); }, [loadQueue]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadQueue(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadQueue]);
 
   async function mutate(item: QueueItem, path: string, body: unknown, successMessage: string, refresh = true) {
     setBusyId(item._id); setError(null); setNotice(null);

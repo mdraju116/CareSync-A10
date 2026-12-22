@@ -28,13 +28,15 @@ export function OperatorAnalytics() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    setLoading(true); setError(null);
     const result = await requestAuth<OperatorAnalyticsData>("analytics/operator", { method: "GET" });
-    if (result.success) setData(result.data);
+    if (result.success) { setData(result.data); setError(null); }
     else setError(result.message);
     setLoading(false);
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   const maximum = Math.max(1, ...(data?.monthlyAppointments.map((item) => item.appointments) || []));
   function value(key: (typeof summary)[number]["key"]): string {

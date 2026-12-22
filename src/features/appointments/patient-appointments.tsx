@@ -90,8 +90,6 @@ export function PatientAppointments() {
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const loadAppointments = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     const [upcomingResult, completedResult, paymentsResult] = await Promise.all([
       requestAuth<PatientAppointment[]>("appointments/my/upcoming", { method: "GET" }),
       requestAuth<PatientAppointment[]>("appointments/my/completed", { method: "GET" }),
@@ -103,11 +101,15 @@ export function PatientAppointments() {
       setUpcoming(upcomingResult.data);
       setCompleted(completedResult.data);
       setPayments(paymentsResult.data);
+      setError(null);
     }
     setLoading(false);
   }, []);
 
-  useEffect(() => { void loadAppointments(); }, [loadAppointments]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadAppointments(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadAppointments]);
 
   async function cancelAppointment(appointment: PatientAppointment) {
     setCancellingId(appointment._id);

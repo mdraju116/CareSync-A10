@@ -21,17 +21,19 @@ export function AdminOverview() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true); setError(null);
     const [analyticsResult, applicationsResult] = await Promise.all([
       requestAuth<AdminAnalytics>("analytics/admin", { method: "GET" }),
       requestAuth<DoctorApplication[]>(`doctors/admin/applications?status=${filter}`, { method: "GET" }),
     ]);
     if (!analyticsResult.success || !applicationsResult.success) {
       setError(!analyticsResult.success ? analyticsResult.message : !applicationsResult.success ? applicationsResult.message : "Admin data could not be loaded.");
-    } else { setAnalytics(analyticsResult.data); setApplications(applicationsResult.data); }
+    } else { setAnalytics(analyticsResult.data); setApplications(applicationsResult.data); setError(null); }
     setLoading(false);
   }, [filter]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   async function updateApplication(doctor: DoctorApplication, operation: "status" | "verification", value: string | boolean) {
     setBusyId(doctor._id); setError(null); setNotice(null);

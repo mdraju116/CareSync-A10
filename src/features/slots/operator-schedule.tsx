@@ -28,14 +28,16 @@ export function OperatorSchedule() {
   const [error, setError] = useState<string | null>(null);
 
   const loadSlots = useCallback(async () => {
-    setLoading(true);
     const result = await requestAuth<Slot[]>("slots/me", { method: "GET" });
     if (result.success) { setSlots(result.data); setError(null); }
     else setError(result.message);
     setLoading(false);
   }, []);
 
-  useEffect(() => { void loadSlots(); }, [loadSlots]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadSlots(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadSlots]);
 
   function editSlot(slot: Slot) {
     setEditingId(slot._id);
