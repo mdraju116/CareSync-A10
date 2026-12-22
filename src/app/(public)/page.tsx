@@ -1,6 +1,4 @@
 import { ArrowUpRight, HeartPulse, ShieldCheck, Sparkles } from "lucide-react";
-import Link from "next/link";
-import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,16 +8,6 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-background px-5 py-8 text-foreground sm:px-8 lg:px-12">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-14">
-        <header className="flex items-center justify-between">
-          <Link className="flex items-center gap-2.5 font-semibold tracking-tight" href="/">
-            <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
-              <HeartPulse aria-hidden="true" className="size-5" />
-            </span>
-            <span className="text-lg">CareSync</span>
-          </Link>
-          <ThemeToggle />
-        </header>
-
         <section className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="space-y-6">
             <Badge variant="success">
