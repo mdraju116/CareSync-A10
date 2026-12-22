@@ -22,6 +22,10 @@ rules; do not guess request or response shapes. The four technical
 challenges are backend requirements. Frontend milestones must exercise
 their corresponding workflows and display backend results accurately.
 
+**Deployed backend:** `https://care-sync-a10-backend.vercel.app`. Use
+`https://care-sync-a10-backend.vercel.app/api` as the production API base
+URL in the frontend deployment environment.
+
 **Existing project state:** This frontend repository already contains a
 Next.js App Router project, TypeScript, Tailwind CSS v4, ESLint, shadcn
 configuration and installed dependencies. Commit 01 reviews and completes

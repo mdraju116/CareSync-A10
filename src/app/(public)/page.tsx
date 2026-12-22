@@ -4,11 +4,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { DepartmentSection } from "@/features/departments/department-section";
+import { FeaturedDoctorsSection } from "@/features/doctors/featured-doctors-section";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-background px-5 py-8 text-foreground sm:px-8 lg:px-12">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-14">
+    <>
+      <main className="bg-background px-5 py-8 text-foreground sm:px-8 lg:px-12">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-14">
         <section className="grid items-center gap-12 py-6 lg:grid-cols-[1.05fr_0.95fr] lg:py-12">
           <div className="care-enter space-y-6">
             <Badge variant="success">
@@ -89,7 +92,10 @@ export default function Home() {
             </CardContent>
           </Card>
         </section>
-      </div>
-    </main>
+        </div>
+      </main>
+      <FeaturedDoctorsSection />
+      <DepartmentSection />
+    </>
   );
 }
