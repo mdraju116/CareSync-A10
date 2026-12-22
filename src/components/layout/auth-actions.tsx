@@ -39,6 +39,7 @@ export function AuthActions({ mobile = false }: { mobile?: boolean }) {
       {user ? (
         <>
           <Link className={linkClass} href={dashboardByRole[user.role]}>{mobile ? "Dashboard" : user.name}</Link>
+          <Link className={buttonVariants({ size: mobile ? "sm" : "default", variant: "ghost" })} href="/profile">Profile</Link>
           <Button disabled={pending} onClick={handleLogout} size={mobile ? "sm" : "default"} type="button" variant={mobile ? "ghost" : "outline"}>
             {pending ? "Signing out…" : "Log out"}
           </Button>

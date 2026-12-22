@@ -7,6 +7,8 @@ const navigation = [
   { href: "/", label: "Home" },
   { href: "/doctors", label: "Find specialists" },
   { href: "/departments", label: "Departments" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
   { href: "/#how-it-works", label: "How it works" },
   { href: "/ai-assistant", label: "AI health assistant" },
 ];

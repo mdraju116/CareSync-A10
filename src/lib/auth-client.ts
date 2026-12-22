@@ -8,13 +8,13 @@ function apiUrl(path: string): string {
   return `${baseUrl}/${path.replace(/^\//, "")}`;
 }
 
-export async function requestAuth<T>(path: string, init: RequestInit, requireData = true): Promise<ApiResult<T>> {
+export async function requestAuth<T>(path: string, init: RequestInit, requireData = true, timeoutMs = 10_000): Promise<ApiResult<T>> {
   try {
     const response = await fetch(apiUrl(path), {
       ...init,
       credentials: "include",
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeoutMs),
       headers: { "Content-Type": "application/json", ...init.headers },
     });
     const body = (await response.json()) as ApiEnvelope<T>;
