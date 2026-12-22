@@ -58,6 +58,7 @@ Deploy the project as a Next.js application (Vercel works with the current App R
 ## Current backend contract limits
 
 - Payment history is available at the authenticated `GET /api/payments/my` endpoint.
-- The backend does not expose license document uploads, medical history/symptom records, or admin account role/suspension management.
+- Admin transaction and user account management use admin-only `GET /api/payments/admin` and `GET/PATCH /api/users/admin` routes.
+- The backend does not expose license document uploads or medical history/symptom records.
 - Payment records do not include a backend-generated receipt file; CareSync invoice downloads are generated from the authenticated patient’s payment record in the frontend.
 
