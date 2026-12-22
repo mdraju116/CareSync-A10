@@ -1,0 +1,102 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { HeartPulse, LayoutDashboard, Menu, Search, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useAuth } from "@/providers/auth-provider";
+import type { UserRole } from "@/types/auth";
+
+const dashboardByRole: Record<UserRole, string> = {
+  User: "/dashboard/patient",
+  Operator: "/dashboard/operator",
+  Admin: "/dashboard/admin",
+};
+
+const roleLabels: Record<UserRole, string> = {
+  User: "Patient",
+  Operator: "Doctor",
+  Admin: "Administrator",
+};
+
+export function DashboardShell({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  if (!user) return null;
+
+  const navigation = [
+    { href: dashboardByRole[user.role], label: "Overview", icon: LayoutDashboard },
+    { href: "/doctors", label: "Find specialists", icon: Search },
+  ];
+
+  function renderNavigation(mobile = false) {
+    return (
+      <nav aria-label={mobile ? "Dashboard mobile navigation" : "Dashboard navigation"} className="flex flex-col gap-1">
+        {navigation.map(({ href, label, icon: Icon }) => {
+          const active = pathname === href;
+          return (
+            <Link
+              aria-current={active ? "page" : undefined}
+              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+              href={href}
+              key={href}
+              onClick={mobile ? () => setMobileMenuOpen(false) : undefined}
+            >
+              <Icon aria-hidden="true" className="size-4" />{label}
+            </Link>
+          );
+        })}
+      </nav>
+    );
+  }
+
+  const initials = user.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+
+  return (
+    <div className="min-h-[calc(100vh-4rem)] bg-muted/30">
+      <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+        <header className="mb-5 flex items-center justify-between gap-4 rounded-2xl border bg-card px-4 py-3 shadow-sm lg:hidden">
+          <Link aria-label="CareSync home" className="flex items-center gap-2 font-semibold" href="/">
+            <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground"><HeartPulse aria-hidden="true" className="size-5" /></span>
+            CareSync
+          </Link>
+          <Button aria-expanded={mobileMenuOpen} aria-label={mobileMenuOpen ? "Close dashboard navigation" : "Open dashboard navigation"} onClick={() => setMobileMenuOpen((open) => !open)} size="icon" type="button" variant="outline">
+            {mobileMenuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </Button>
+        </header>
+
+        {mobileMenuOpen && <div className="mb-5 rounded-2xl border bg-card p-3 shadow-sm lg:hidden">{renderNavigation(true)}</div>}
+
+        <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-7">
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 space-y-5 rounded-2xl border bg-card p-4 shadow-sm">
+              <Link aria-label="CareSync home" className="flex items-center gap-2 px-1 font-semibold" href="/">
+                <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground"><HeartPulse aria-hidden="true" className="size-5" /></span>
+                CareSync
+              </Link>
+              <div className="flex items-center gap-3 border-y py-4">
+                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">{initials}</span>
+                <span className="min-w-0"><span className="block truncate text-sm font-semibold">{user.name}</span><span className="block truncate text-xs text-muted-foreground">{user.email}</span></span>
+              </div>
+              <div><Badge variant="secondary">{roleLabels[user.role]}</Badge></div>
+              {renderNavigation()}
+              <Link className={`${buttonVariants({ className: "w-full", variant: "outline" })}`} href="/">Return to CareSync</Link>
+            </div>
+          </aside>
+
+          <main className="min-w-0">
+            <header className="mb-6 hidden items-center justify-between gap-4 lg:flex">
+              <div><p className="text-sm text-muted-foreground">{roleLabels[user.role]} workspace</p><h1 className="mt-1 text-2xl font-semibold tracking-tight">Welcome, {user.name}</h1></div>
+              <Badge variant="secondary">{roleLabels[user.role]}</Badge>
+            </header>
+            {children}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
