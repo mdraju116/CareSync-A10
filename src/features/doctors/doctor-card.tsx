@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { SavedDoctorButton } from "@/features/doctors/saved-doctor-button";
 import type { DoctorSummary } from "@/types/directory";
 
 export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
@@ -42,9 +43,7 @@ export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
           <p className="text-sm text-muted-foreground">
             Consultation <span className="block text-base font-semibold text-foreground">BDT {doctor.consultationFee.toLocaleString("en-BD")}</span>
           </p>
-          <Link className={buttonVariants({ size: "sm", variant: "outline" })} href={`/doctors/${doctor._id}`}>
-            View profile
-          </Link>
+          <div className="flex flex-col items-end gap-2"><Link className={buttonVariants({ size: "sm", variant: "outline" })} href={`/doctors/${doctor._id}`}>View profile</Link><SavedDoctorButton doctorId={doctor._id} /></div>
         </div>
       </CardContent>
     </Card>

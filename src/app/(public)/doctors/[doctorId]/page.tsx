@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getApiData } from "@/lib/api-client";
 import type { AvailableSlot, DoctorProfile } from "@/types/directory";
+import { SavedDoctorButton } from "@/features/doctors/saved-doctor-button";
 
 const objectIdPattern = /^[a-f\d]{24}$/i;
 
@@ -104,6 +105,7 @@ export default async function DoctorDetailsPage({
                   )}
                 </div>
                 <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl" id="doctor-name">Dr. {doctor.user.name}</h1>
+                <SavedDoctorButton className="mt-3" doctorId={doctor._id} />
                 <p className="mt-2 text-lg text-primary">{doctor.specialty}</p>
                 {doctor.department && <p className="mt-1 text-sm text-muted-foreground">{doctor.department.name}</p>}
                 <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
