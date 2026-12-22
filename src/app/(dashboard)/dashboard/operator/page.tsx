@@ -1,5 +1,6 @@
 import { DashboardOverview } from "@/features/dashboards/dashboard-overview";
+import { OperatorSchedule } from "@/features/slots/operator-schedule";
 
 export default function OperatorDashboardPage() {
-  return <DashboardOverview role="Operator" />;
+  return <div className="space-y-6"><DashboardOverview role="Operator" /><OperatorSchedule /></div>;
 }
