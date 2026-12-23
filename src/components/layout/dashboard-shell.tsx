@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarDays, HeartPulse, LayoutDashboard, LogOut, Menu, Search, Settings, UserRound, UsersRound, X } from "lucide-react";
+import { CalendarDays, ClipboardList, HeartPulse, LayoutDashboard, LogOut, Menu, Search, Settings, UserRound, UsersRound, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth-provider";
@@ -37,7 +37,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     { href: overviewHref, label: user.role === "Operator" ? "Dashboard" : "Overview", icon: LayoutDashboard },
     user.role === "Operator"
       ? { href: "/dashboard/operator/my-patient", label: "My Patients", icon: UsersRound }
-      : { href: "/doctors", label: "Find specialists", icon: Search },
+      : user.role === "User"
+        ? { href: "/dashboard/patient/appointments", label: "My Appointments", icon: ClipboardList }
+        : { href: "/doctors", label: "Find specialists", icon: Search },
     ...(user.role === "Operator" ? [{ href: "/dashboard/operator/my-slots", label: "My Slots", icon: CalendarDays }] : []),
     { href: "/dashboard/profile", label: "Profile settings", icon: Settings },
   ];
@@ -106,7 +108,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               </Link>
               <div className="flex items-center gap-3 border-y py-4">
                 <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 text-primary">
-                  {user.avatarUrl ? <Image alt="" className="object-cover" fill sizes="40px" src={user.avatarUrl} unoptimized /> : <UserRound aria-hidden="true" className="size-5" />}
+                  {user.avatarUrl ? <Image alt="" className="object-cover" fill sizes="40px" src={user.avatarUrl} /> : <UserRound aria-hidden="true" className="size-5" />}
                 </span>
                 <span className="min-w-0"><span className="block truncate text-sm font-semibold">{user.name}</span><span className="block truncate text-xs text-muted-foreground">{user.email}</span></span>
               </div>

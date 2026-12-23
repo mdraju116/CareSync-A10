@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Script from "next/script";
 import { ArrowRight, Eye, EyeOff, HeartPulse, LoaderCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { loginAccount, logoutAccount, registerAccount } from "@/lib/auth-client";
+import { loginAccount, loginWithGoogle, logoutAccount, registerAccount } from "@/lib/auth-client";
 import { internationalPhoneValue, phoneCountries, phoneNumberError } from "@/lib/phone-validation";
 import { useAuth } from "@/providers/auth-provider";
 import { PhoneNumberInput } from "@/components/shared/phone-number-input";
@@ -29,6 +30,19 @@ type FormFields = {
   clinicName: string;
 };
 type FormErrors = Partial<Record<keyof FormFields, string>>;
+type GoogleCredentialResponse = { credential: string };
+type GoogleIdentityApi = {
+  accounts: {
+    id: {
+      initialize: (options: { client_id: string; callback: (response: GoogleCredentialResponse) => void }) => void;
+      renderButton: (parent: HTMLElement, options: { theme: "outline"; size: "large"; shape: "rectangular"; text: "signin_with" | "signup_with"; width: number }) => void;
+    };
+  };
+};
+
+declare global {
+  interface Window { google?: GoogleIdentityApi }
+}
 
 const emptyFields: FormFields = {
   name: "",
@@ -100,9 +114,51 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [qualificationOther, setQualificationOther] = useState("");
   const [feeChoice, setFeeChoice] = useState("");
   const [cityChoice, setCityChoice] = useState("");
+  const [googleScriptReady, setGoogleScriptReady] = useState(false);
+  const googleButtonRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const { setAuthenticatedUser } = useAuth();
   const isDoctorRegistration = !isLogin && role === "Operator";
+  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() || "";
+
+  const handleGoogleCredential = useCallback(async (response: GoogleCredentialResponse) => {
+    if (!response.credential) return;
+    setPending(true);
+    setNotice("");
+    const result = await loginWithGoogle(response.credential);
+    setPending(false);
+    if (!result.success) {
+      setNoticeType("error");
+      setNotice(result.message);
+      return;
+    }
+    setAuthenticatedUser(result.data.user);
+    const requestedPath = new URLSearchParams(window.location.search).get("next");
+    let safePath = `/dashboard/${result.data.user.role === "User" ? "patient" : result.data.user.role === "Operator" ? "operator" : "admin"}`;
+    if (requestedPath) {
+      try {
+        const target = new URL(requestedPath, window.location.origin);
+        if (target.origin === window.location.origin) safePath = `${target.pathname}${target.search}${target.hash}`;
+      } catch {
+        // Keep the role dashboard as the safe default.
+      }
+    }
+    router.replace(safePath);
+  }, [router, setAuthenticatedUser]);
+
+  useEffect(() => {
+    const container = googleButtonRef.current;
+    if (!googleScriptReady || !googleClientId || !container || isDoctorRegistration || !window.google) return;
+    window.google.accounts.id.initialize({ client_id: googleClientId, callback: handleGoogleCredential });
+    container.replaceChildren();
+    window.google.accounts.id.renderButton(container, {
+      theme: "outline",
+      size: "large",
+      shape: "rectangular",
+      text: isLogin ? "signin_with" : "signup_with",
+      width: Math.min(400, Math.max(240, Math.floor(container.getBoundingClientRect().width))),
+    });
+  }, [googleClientId, googleScriptReady, handleGoogleCredential, isDoctorRegistration, isLogin]);
 
   function updateField(field: keyof FormFields, value: string) {
     setFields((current) => ({ ...current, [field]: value }));
@@ -285,6 +341,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   return (
     <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center px-5 py-12 sm:px-8">
+      {!isDoctorRegistration && googleClientId && <Script src="https://accounts.google.com/gsi/client?hl=en" strategy="afterInteractive" onReady={() => setGoogleScriptReady(true)} />}
       <Card className="w-full max-w-2xl border-primary/10 shadow-lg shadow-primary/5">
         <CardHeader className="space-y-4 p-6 sm:p-8">
           <Link className="flex w-fit items-center gap-2 text-sm font-semibold text-primary" href="/">
@@ -401,6 +458,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             </Button>
           </form>
 
+          {!isDoctorRegistration && <div className="mt-5 space-y-3">
+            <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /><span>or continue with</span><span className="h-px flex-1 bg-border" /></div>
+            {googleClientId ? <div aria-label={isLogin ? "Sign in with Google" : "Sign up with Google"} className="flex min-h-10 justify-center" ref={googleButtonRef} /> : <p className="text-center text-xs text-muted-foreground">Google sign-in needs NEXT_PUBLIC_GOOGLE_CLIENT_ID in the frontend and GOOGLE_CLIENT_ID in the backend.</p>}
+          </div>}
+          {isDoctorRegistration && <p className="mt-5 text-center text-xs text-muted-foreground">Google sign-up is available for patient accounts. Doctor accounts need their medical profile details.</p>}
+
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {isLogin ? "New to CareSync?" : "Already have an account?"}{" "}
             <Link className="font-semibold text-primary hover:underline" href={isLogin ? "/register" : "/login"}>
@@ -409,7 +472,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           </p>
           <p className="mt-5 flex items-start justify-center gap-2 text-center text-xs leading-5 text-muted-foreground">
             <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-            Sign in with your CareSync email and password.
+            Your CareSync account is protected with secure authentication.
           </p>
         </CardContent>
       </Card>

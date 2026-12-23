@@ -38,6 +38,13 @@ export function loginAccount(email: string, password: string): Promise<ApiResult
   });
 }
 
+export function loginWithGoogle(idToken: string): Promise<ApiResult<AuthPayload>> {
+  return requestAuth<AuthPayload>("auth/google", {
+    method: "POST",
+    body: JSON.stringify({ idToken }),
+  });
+}
+
 export function registerAccount(account: RegisterAccount): Promise<ApiResult<AuthPayload>> {
   return requestAuth<AuthPayload>("auth/register", {
     method: "POST",

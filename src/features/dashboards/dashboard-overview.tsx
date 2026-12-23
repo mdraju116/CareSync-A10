@@ -8,9 +8,9 @@ import type { UserRole } from "@/types/auth";
 const dashboardCopy: Record<UserRole, { title: string; description: string; panelTitle: string; panelDescription: string; icon: typeof CalendarDays; action?: { href: string; label: string } }> = {
   User: {
     title: "Patient overview",
-    description: "Find specialists and keep your upcoming care steps close by.",
-    panelTitle: "Your appointments",
-    panelDescription: "Your appointment details will appear here after you book a visit.",
+    description: "Discover specialists and keep your care options close by.",
+    panelTitle: "Find a specialist",
+    panelDescription: "Explore specialist profiles and available consultation options.",
     icon: CalendarDays,
     action: { href: "/doctors", label: "Find a specialist" },
   },

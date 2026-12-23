@@ -20,9 +20,12 @@ Create `.env.local` in this directory. For local development with the backend ru
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=
 ```
 
 To use the deployed backend from local development, change the value to `https://care-sync-a10-backend.vercel.app/api`. Set the same variable in the deployment environment to use the deployed API. The frontend uses one API base URL per dev server or build; restart the dev server after changing `.env.local`. The backend must allow the frontend origin in its credentialed CORS allowlist. Values prefixed with `NEXT_PUBLIC_` are exposed to browsers; keep private keys in the backend environment.
+
+For Google sign-in and patient registration, set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in the frontend and the matching `GOOGLE_CLIENT_ID` in the backend. Add each frontend origin, such as `http://localhost:3000` and the deployed site, to the Google OAuth client’s authorized JavaScript origins. Google sign-up creates patient accounts; doctor registration still requires the doctor profile form.
 
 ## Development and checks
 

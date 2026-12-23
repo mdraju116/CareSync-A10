@@ -66,7 +66,7 @@ export function AuthActions({ mobile = false }: { mobile?: boolean }) {
         <details className="group" ref={accountMenuRef}>
           <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-border bg-card px-2.5 text-card-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             <span className="relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 text-primary">
-              {user.avatarUrl ? <Image alt="" className="object-cover" fill sizes="28px" src={user.avatarUrl} unoptimized /> : <UserRound aria-hidden="true" className="size-4" />}
+              {user.avatarUrl ? <Image alt="" className="object-cover" fill sizes="28px" src={user.avatarUrl} /> : <UserRound aria-hidden="true" className="size-4" />}
             </span>
             <span className="max-w-28 truncate text-sm font-medium">{user.name}</span>
             <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
@@ -74,7 +74,7 @@ export function AuthActions({ mobile = false }: { mobile?: boolean }) {
           <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border bg-card p-2 text-card-foreground shadow-xl shadow-black/10">
             <div className="flex items-center gap-3 border-b px-3 py-3">
               <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 text-primary">
-                {user.avatarUrl ? <Image alt="" className="object-cover" fill sizes="40px" src={user.avatarUrl} unoptimized /> : <UserRound aria-hidden="true" className="size-5" />}
+                {user.avatarUrl ? <Image alt="" className="object-cover" fill sizes="40px" src={user.avatarUrl} /> : <UserRound aria-hidden="true" className="size-5" />}
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{user.name}</p>
