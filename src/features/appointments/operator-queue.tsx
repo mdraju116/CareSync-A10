@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { requestAuth } from "@/lib/auth-client";
 
 type Patient = { _id: string; name?: string; email?: string; phone?: string };
-type QueueItem = { _id: string; patient: Patient | string; date: string; startTime: string; endTime: string; status: "Pending" | "Confirmed" | "In-Progress"; attendance: "NotMarked" | "Attended" | "NoShow"; consultationNotes?: string; attachments?: { fileName: string; url: string; contentType: string; sizeBytes: number }[] };
+type QueueItem = { _id: string; patient: Patient | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; status: "Pending" | "Confirmed" | "In-Progress"; attendance: "NotMarked" | "Attended" | "NoShow"; consultationNotes?: string; attachments?: { fileName: string; url: string; contentType: string; sizeBytes: number }[] };
 type PrescriptionForm = { diagnosis: string; name: string; dosage: string; frequency: string; duration: string; instructions: string; notes: string };
 
 export function OperatorQueue() {
@@ -73,16 +73,18 @@ export function OperatorQueue() {
       {notice && <p role="status" className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-800 dark:text-emerald-200">{notice}</p>}
       {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading patient queue…</p> : queue.length ? <div className="space-y-4">{queue.map((item) => {
         const patient = typeof item.patient === "string" ? null : item.patient;
+        const mode = item.slot && typeof item.slot !== "string" ? item.slot.mode : null;
+        const isOnline = mode === "Online";
+        const isInPerson = mode === "In-Person";
         const busy = busyId === item._id;
         const panel = activePanel?.startsWith(`${item._id}:`) ? activePanel.split(":")[1] : null;
         return <article key={item._id} className="rounded-xl border p-4 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{patient?.name || "Patient"}</h3><p className="mt-1 text-sm text-muted-foreground">{patient?.email || ""}{patient?.phone ? ` · ${patient.phone}` : ""}</p></div><Badge variant={item.status === "In-Progress" ? "default" : item.status === "Confirmed" ? "success" : "warning"}>{item.status}</Badge></div>
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{patient?.name || "Patient"}</h3><p className="mt-1 text-sm text-muted-foreground">{patient?.email || ""}{patient?.phone ? ` · ${patient.phone}` : ""}</p></div><div className="flex flex-wrap items-center gap-2">{mode && <Badge variant={isOnline ? "secondary" : "outline"}>{isOnline ? "Online" : "In-person"}</Badge>}<Badge variant={item.status === "In-Progress" ? "default" : item.status === "Confirmed" ? "success" : "warning"}>{item.status}</Badge></div></div>
           <p className="mt-3 text-sm">{item.date} · {item.startTime}–{item.endTime}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {item.status !== "In-Progress" && <Button size="sm" disabled={busy} onClick={() => void mutate(item, "progress", { status: "In-Progress" }, "Consultation started.")}>Start consultation</Button>}
+            {isOnline && item.status !== "In-Progress" && <Button size="sm" disabled={busy} onClick={() => void mutate(item, "progress", { status: "In-Progress" }, "Online consultation started.")}>Start online consultation</Button>}
             {item.status === "In-Progress" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void mutate(item, "progress", { status: "Completed" }, "Appointment marked complete.")}>Complete visit</Button>}
-            <Button size="sm" variant={item.attendance === "Attended" ? "secondary" : "outline"} disabled={busy} onClick={() => void mutate(item, "attendance", { attendance: "Attended" }, "Attendance marked attended.", false)}>Mark attended</Button>
-            <Button size="sm" variant={item.attendance === "NoShow" ? "secondary" : "outline"} disabled={busy} onClick={() => void mutate(item, "attendance", { attendance: "NoShow" }, "Attendance marked no-show.", false)}>Mark no-show</Button>
+            {isInPerson && <Button size="sm" variant={item.attendance === "Attended" ? "secondary" : "outline"} disabled={busy} onClick={() => void mutate(item, "attendance", { attendance: "Attended" }, "Attendance marked attended.", false)}>Mark as Attended</Button>}
             <Button size="sm" variant="ghost" disabled={item.status !== "In-Progress"} onClick={() => openPanel(item, "consultation")}><FileText className="size-4" />Consultation notes</Button>
             <Button size="sm" variant="ghost" disabled={item.status !== "In-Progress"} onClick={() => openPanel(item, "prescription")}><Stethoscope className="size-4" />Prescription</Button>
           </div>

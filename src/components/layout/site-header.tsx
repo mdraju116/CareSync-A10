@@ -21,7 +21,9 @@ export function SiteHeader() {
   const pathname = usePathname();
   const { user } = useAuth();
   const visibleNavigation = user?.role === "User"
-    ? [...navigation.slice(0, 2), { href: "/dashboard/patient", label: "My Appointments" }, ...navigation.slice(2)]
+    ? [...navigation, { href: "/dashboard/patient", label: "My Dashboard" }]
+    : user?.role === "Operator"
+      ? [...navigation, { href: "/dashboard/operator", label: "My Dashboard" }]
     : navigation;
 
   function isActive(href: string) {

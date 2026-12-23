@@ -16,13 +16,13 @@ Install dependencies:
 npm install
 ```
 
-Create `.env.local` in this directory:
+Create `.env.local` in this directory. For local development with the backend running on port 5000, use:
 
 ```env
-NEXT_PUBLIC_API_URL=https://care-sync-a10-backend.vercel.app/api
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
 ```
 
-For a local backend, set the API base URL to its local origin, for example `http://localhost:5000/api`. Configure the backend CORS allowlist for the frontend origin and allow credentialed requests. Values prefixed with `NEXT_PUBLIC_` are exposed to browsers; keep private keys in the backend environment.
+To use the deployed backend from local development, change the value to `https://care-sync-a10-backend.vercel.app/api`. Set the same variable in the deployment environment to use the deployed API. The frontend uses one API base URL per dev server or build; restart the dev server after changing `.env.local`. The backend must allow the frontend origin in its credentialed CORS allowlist. Values prefixed with `NEXT_PUBLIC_` are exposed to browsers; keep private keys in the backend environment.
 
 ## Development and checks
 

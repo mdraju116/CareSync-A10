@@ -45,11 +45,34 @@ const emptyFields: FormFields = {
   clinicName: "",
 };
 
-function FormField({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: ReactNode }) {
+const specialtyOptions = ["Cardiology", "Neurology", "Pediatrics", "Dermatology", "Orthopedics"];
+const qualificationOptions = ["MBBS", "MD", "MS", "FCPS"];
+const consultationFeeOptions = ["500", "1000", "1500", "2000"];
+const cityOptions = ["Dhaka", "Chattogram", "Rajshahi", "Khulna", "Sylhet"];
+
+function ChoiceChip({ name, value, label, type = "radio", checked, disabled, required = false, onChange }: {
+  name: string;
+  value: string;
+  label: string;
+  type?: "radio" | "checkbox";
+  checked: boolean;
+  disabled: boolean;
+  required?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${checked ? "border-primary bg-primary/10 text-primary" : "bg-background hover:bg-muted"} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+      <input checked={checked} className="size-4 accent-primary" disabled={disabled} name={name} onChange={(event) => onChange(event.target.checked)} required={required} type={type} value={value} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+function FormField({ id, label, error, hint, required = false, children }: { id: string; label: string; error?: string; hint?: string; required?: boolean; children: ReactNode }) {
   const errorId = `${id}-error`;
   return (
     <div className="space-y-2">
-      <label className="text-sm font-medium" htmlFor={id}>{label}</label>
+      <label className="text-sm font-medium" htmlFor={id}>{label}{required && <span aria-hidden="true" className="ml-1 text-destructive">*</span>}</label>
       {children}
       {hint && <p className="text-xs leading-5 text-muted-foreground" id={`${id}-hint`}>{hint}</p>}
       {error && <p className="text-sm text-destructive" id={errorId} role="alert">{error}</p>}
@@ -71,6 +94,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [noticeType, setNoticeType] = useState<"error" | "success">("error");
   const [pending, setPending] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
+  const [specialtyChoice, setSpecialtyChoice] = useState("");
+  const [selectedQualifications, setSelectedQualifications] = useState<string[]>([]);
+  const [qualificationOtherChecked, setQualificationOtherChecked] = useState(false);
+  const [qualificationOther, setQualificationOther] = useState("");
+  const [feeChoice, setFeeChoice] = useState("");
+  const [cityChoice, setCityChoice] = useState("");
   const router = useRouter();
   const { setAuthenticatedUser } = useAuth();
   const isDoctorRegistration = !isLogin && role === "Operator";
@@ -80,6 +109,29 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     setErrors((current) => ({ ...current, [field]: undefined }));
     setNotice("");
     setNoticeType("error");
+  }
+
+  function updateQualificationValues(selected: string[], other: string) {
+    const otherValues = other.split(/[\n,]/).map((item) => item.trim()).filter(Boolean);
+    updateField("qualifications", [...selected, ...otherValues].join("\n"));
+  }
+
+  function selectSpecialty(value: string) {
+    setSpecialtyChoice(value);
+    if (value !== "other") updateField("specialty", value);
+    else if (specialtyChoice !== "other") updateField("specialty", "");
+  }
+
+  function selectFee(value: string) {
+    setFeeChoice(value);
+    if (value !== "other") updateField("consultationFee", value);
+    else if (feeChoice !== "other") updateField("consultationFee", "");
+  }
+
+  function selectCity(value: string) {
+    setCityChoice(value);
+    if (value !== "other") updateField("city", value);
+    else if (cityChoice !== "other") updateField("city", "");
   }
 
   function validate(): FormErrors {
@@ -195,7 +247,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     const isPassword = options.type === "password";
     const isVisible = Boolean(visiblePasswords[field]);
     return (
-      <FormField error={errors[field]} hint={options.hint} id={id} label={label}>
+      <FormField error={errors[field]} hint={options.hint} id={id} label={label} required={options.required}>
         <div className={isPassword ? "relative" : undefined}>
         <Input
           aria-describedby={[hintId, errors[field] ? errorId : undefined].filter(Boolean).join(" ") || undefined}
@@ -250,7 +302,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           <form className="space-y-5" noValidate onSubmit={handleSubmit}>
             {!isLogin && (
               <fieldset className="space-y-3">
-                <legend className="text-sm font-medium">I am registering as</legend>
+                  <legend className="text-sm font-medium">I am registering as <span aria-hidden="true" className="text-destructive">*</span></legend>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {([
                     { value: "User" as const, title: "Patient", description: "Find specialists and manage appointments." },
@@ -288,25 +340,56 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             {isDoctorRegistration && (
               <fieldset className="space-y-4 rounded-2xl border bg-muted/20 p-4 sm:p-5">
                 <legend className="px-1 text-sm font-semibold">Doctor profile details</legend>
-                {renderInput("specialty", "doctor-specialty", "Specialty", { maxLength: 100, placeholder: "e.g. Cardiology", required: true })}
-                <FormField error={errors.qualifications} id="doctor-qualifications" label="Qualifications">
-                  <textarea
-                    aria-describedby={errors.qualifications ? "doctor-qualifications-error" : undefined}
-                    aria-invalid={Boolean(errors.qualifications)}
-                    className="min-h-24 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 aria-invalid:border-destructive"
-                    id="doctor-qualifications"
-                    disabled={pending}
-                    name="qualifications"
-                    onChange={(event) => updateField("qualifications", event.target.value)}
-                    placeholder="One qualification per line"
-                    required
-                    value={fields.qualifications}
-                  />
-                  <p className="text-xs text-muted-foreground">Enter up to 20 qualifications, one per line.</p>
-                </FormField>
-                {renderInput("registrationNumber", "doctor-registration-number", "Medical registration number", { maxLength: 100, required: true })}
-                {renderInput("consultationFee", "doctor-fee", "Consultation fee (BDT)", { min: "0", placeholder: "e.g. 1000", required: true, step: "any", type: "number" })}
-                {renderInput("city", "doctor-city", "City", { maxLength: 100, placeholder: "e.g. Dhaka", required: true })}
+                <fieldset aria-describedby={errors.specialty ? "doctor-specialty-error" : undefined} aria-invalid={Boolean(errors.specialty)} className="space-y-2" disabled={pending}>
+                  <legend className="text-sm font-medium">Specialty <span aria-hidden="true" className="text-destructive">*</span></legend>
+                  <div className="flex flex-wrap gap-2">
+                    {specialtyOptions.map((option, index) => <ChoiceChip checked={specialtyChoice === option} disabled={pending} key={option} label={option} name="doctor-specialty-choice" onChange={() => selectSpecialty(option)} required={index === 0} value={option} />)}
+                    <ChoiceChip checked={specialtyChoice === "other"} disabled={pending} label="Other" name="doctor-specialty-choice" onChange={() => selectSpecialty("other")} value="other" />
+                  </div>
+                  {specialtyChoice === "other" && <Input aria-label="Other specialty" aria-invalid={Boolean(errors.specialty)} autoComplete="off" id="doctor-specialty" maxLength={100} onChange={(event) => updateField("specialty", event.target.value)} placeholder="Enter a specialty" required value={fields.specialty} />}
+                  {errors.specialty && <p className="text-sm text-destructive" id="doctor-specialty-error" role="alert">{errors.specialty}</p>}
+                </fieldset>
+                <fieldset aria-describedby={errors.qualifications ? "doctor-qualifications-error" : undefined} aria-invalid={Boolean(errors.qualifications)} aria-required="true" className="space-y-2" disabled={pending}>
+                  <legend className="text-sm font-medium">Qualifications <span aria-hidden="true" className="text-destructive">*</span></legend>
+                  <div className="flex flex-wrap gap-2">
+                    {qualificationOptions.map((option) => <ChoiceChip checked={selectedQualifications.includes(option)} disabled={pending} key={option} label={option} name={`qualification-${option}`} onChange={(checked) => {
+                      const next = checked ? [...selectedQualifications, option] : selectedQualifications.filter((item) => item !== option);
+                      setSelectedQualifications(next);
+                      updateQualificationValues(next, qualificationOtherChecked ? qualificationOther : "");
+                    }} type="checkbox" value={option} />)}
+                    <ChoiceChip checked={qualificationOtherChecked} disabled={pending} label="Other" name="qualification-other" onChange={(checked) => {
+                      const nextOther = checked ? qualificationOther : "";
+                      setQualificationOtherChecked(checked);
+                      setQualificationOther(nextOther);
+                      updateQualificationValues(selectedQualifications, nextOther);
+                    }} type="checkbox" value="other" />
+                  </div>
+                  {qualificationOtherChecked && <Input aria-label="Other qualifications" aria-invalid={Boolean(errors.qualifications)} autoComplete="off" id="doctor-qualifications" maxLength={3000} onChange={(event) => {
+                    setQualificationOther(event.target.value);
+                    updateQualificationValues(selectedQualifications, event.target.value);
+                  }} placeholder="Add other qualification(s), separated by commas" required value={qualificationOther} />}
+                  <p className="text-xs text-muted-foreground">Select all that apply. Choose Other to enter additional qualifications.</p>
+                  {errors.qualifications && <p className="text-sm text-destructive" id="doctor-qualifications-error" role="alert">{errors.qualifications}</p>}
+                </fieldset>
+                {renderInput("registrationNumber", "doctor-registration-number", "Medical registration number", { maxLength: 100, placeholder: "Enter only numbers", required: true })}
+                <fieldset aria-describedby={errors.consultationFee ? "doctor-fee-error" : undefined} aria-invalid={Boolean(errors.consultationFee)} className="space-y-2" disabled={pending}>
+                  <legend className="text-sm font-medium">Consultation fee (BDT) <span aria-hidden="true" className="text-destructive">*</span></legend>
+                  <div className="flex flex-wrap gap-2">
+                    {consultationFeeOptions.map((option, index) => <ChoiceChip checked={feeChoice === option} disabled={pending} key={option} label={`৳${Number(option).toLocaleString("en-BD")}`} name="doctor-fee-choice" onChange={() => selectFee(option)} required={index === 0} value={option} />)}
+                    <ChoiceChip checked={feeChoice === "other"} disabled={pending} label="Other" name="doctor-fee-choice" onChange={() => selectFee("other")} value="other" />
+                  </div>
+                  {feeChoice === "other" && <Input aria-label="Other consultation fee in BDT" aria-invalid={Boolean(errors.consultationFee)} id="doctor-fee" min="0" onChange={(event) => updateField("consultationFee", event.target.value)} placeholder="Enter fee in BDT" required step="any" type="number" value={fields.consultationFee} />}
+                  {errors.consultationFee && <p className="text-sm text-destructive" id="doctor-fee-error" role="alert">{errors.consultationFee}</p>}
+                </fieldset>
+                <fieldset aria-describedby={errors.city ? "doctor-city-error" : undefined} aria-invalid={Boolean(errors.city)} className="space-y-2" disabled={pending}>
+                  <legend className="text-sm font-medium">City <span aria-hidden="true" className="text-destructive">*</span></legend>
+                  <div className="flex flex-wrap gap-2">
+                    {cityOptions.map((option, index) => <ChoiceChip checked={cityChoice === option} disabled={pending} key={option} label={option} name="doctor-city-choice" onChange={() => selectCity(option)} required={index === 0} value={option} />)}
+                    <ChoiceChip checked={cityChoice === "other"} disabled={pending} label="Other" name="doctor-city-choice" onChange={() => selectCity("other")} value="other" />
+                  </div>
+                  {cityChoice === "other" && <Input aria-label="Other city" aria-invalid={Boolean(errors.city)} autoComplete="address-level2" id="doctor-city" maxLength={100} onChange={(event) => updateField("city", event.target.value)} placeholder="Enter city" required value={fields.city} />}
+                  {errors.city && <p className="text-sm text-destructive" id="doctor-city-error" role="alert">{errors.city}</p>}
+                </fieldset>
                 {renderInput("address", "doctor-address", "Clinic address", { maxLength: 300, placeholder: "Street, area, city", required: true })}
                 {renderInput("clinicName", "doctor-clinic", "Clinic name (optional)", { maxLength: 150 })}
               </fieldset>

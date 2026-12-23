@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { HeartPulse, LayoutDashboard, LogOut, Menu, Search, Settings, UserRound, X } from "lucide-react";
+import { CalendarDays, HeartPulse, LayoutDashboard, LogOut, Menu, Search, Settings, UserRound, UsersRound, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth-provider";
@@ -32,10 +32,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   if (!user) return null;
 
+  const overviewHref = dashboardByRole[user.role];
   const navigation = [
-    { href: dashboardByRole[user.role], label: "Overview", icon: LayoutDashboard },
-    { href: "/doctors", label: "Find specialists", icon: Search },
-    { href: "/profile", label: "Profile settings", icon: Settings },
+    { href: overviewHref, label: user.role === "Operator" ? "Dashboard" : "Overview", icon: LayoutDashboard },
+    user.role === "Operator"
+      ? { href: "/dashboard/operator/my-patient", label: "My Patients", icon: UsersRound }
+      : { href: "/doctors", label: "Find specialists", icon: Search },
+    ...(user.role === "Operator" ? [{ href: "/dashboard/operator/my-slots", label: "My Slots", icon: CalendarDays }] : []),
+    { href: "/dashboard/profile", label: "Profile settings", icon: Settings },
   ];
 
   async function handleLogout() {
@@ -55,7 +59,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       <>
         <nav aria-label={mobile ? "Dashboard mobile navigation" : "Dashboard navigation"} className="flex flex-col gap-1">
           {navigation.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href;
+            const active = pathname === href || (href !== overviewHref && pathname.startsWith(`${href}/`));
             return (
               <Link
                 aria-current={active ? "page" : undefined}

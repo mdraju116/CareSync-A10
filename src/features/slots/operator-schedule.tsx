@@ -10,8 +10,8 @@ import { requestAuth } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 type Slot = { _id: string; date: string; startTime: string; endTime: string; consultationFee: number; mode: "In-Person" | "Online"; isBooked: boolean };
-type SlotForm = Omit<Slot, "_id" | "isBooked" | "consultationFee"> & { consultationFee: string };
-const blankForm = (): SlotForm => ({ date: "", startTime: "09:00", endTime: "09:30", consultationFee: "", mode: "In-Person" });
+type SlotForm = Omit<Slot, "_id" | "isBooked" | "consultationFee">;
+const blankForm = (): SlotForm => ({ date: "", startTime: "09:00", endTime: "09:30", mode: "In-Person" });
 
 function todayString() {
   const now = new Date();
@@ -20,6 +20,7 @@ function todayString() {
 
 export function OperatorSchedule() {
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [consultationFee, setConsultationFee] = useState<number | null>(null);
   const [form, setForm] = useState<SlotForm>(blankForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -28,9 +29,13 @@ export function OperatorSchedule() {
   const [error, setError] = useState<string | null>(null);
 
   const loadSlots = useCallback(async () => {
-    const result = await requestAuth<Slot[]>("slots/me", { method: "GET" });
-    if (result.success) { setSlots(result.data); setError(null); }
-    else setError(result.message);
+    const [result, doctor] = await Promise.all([
+      requestAuth<Slot[]>("slots/me", { method: "GET" }),
+      requestAuth<{ consultationFee: number }>("doctors/me", { method: "GET" }),
+    ]);
+    if (result.success) setSlots(result.data);
+    if (doctor.success) setConsultationFee(doctor.data.consultationFee);
+    setError(!result.success ? result.message : !doctor.success ? doctor.message : null);
     setLoading(false);
   }, []);
 
@@ -41,7 +46,7 @@ export function OperatorSchedule() {
 
   function editSlot(slot: Slot) {
     setEditingId(slot._id);
-    setForm({ date: slot.date, startTime: slot.startTime, endTime: slot.endTime, consultationFee: String(slot.consultationFee), mode: slot.mode });
+    setForm({ date: slot.date, startTime: slot.startTime, endTime: slot.endTime, mode: slot.mode });
     setError(null);
   }
 
@@ -49,7 +54,12 @@ export function OperatorSchedule() {
     event.preventDefault();
     setSaving(true);
     setError(null);
-    const payload = { ...form, consultationFee: Number(form.consultationFee) };
+    if (consultationFee === null) {
+      setError("Add your consultation fee in Profile settings before saving availability.");
+      setSaving(false);
+      return;
+    }
+    const payload = { ...form, consultationFee };
     const result = await requestAuth<Slot>(editingId ? `slots/${editingId}` : "slots", {
       method: editingId ? "PATCH" : "POST",
       body: JSON.stringify(payload),
@@ -74,13 +84,12 @@ export function OperatorSchedule() {
 
   return <div className="space-y-6">
     <Card>
-      <CardHeader><CardTitle>{editingId ? "Edit availability" : "Add availability"}</CardTitle><CardDescription>Choose a date, time range, consultation fee and visit mode.</CardDescription></CardHeader>
+      <CardHeader><CardTitle>{editingId ? "Edit availability" : "Add availability"}</CardTitle><CardDescription>Choose a date, time range and visit mode.</CardDescription></CardHeader>
       <CardContent>
         <form onSubmit={saveSlot} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <label className="grid gap-1.5 text-sm font-medium">Date<Input required type="date" min={todayString()} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></label>
           <label className="grid gap-1.5 text-sm font-medium">Start time<Input required type="time" value={form.startTime} onChange={(event) => setForm({ ...form, startTime: event.target.value })} /></label>
           <label className="grid gap-1.5 text-sm font-medium">End time<Input required type="time" value={form.endTime} onChange={(event) => setForm({ ...form, endTime: event.target.value })} /></label>
-          <label className="grid gap-1.5 text-sm font-medium">Consultation fee (BDT)<Input required type="number" min="0" step="1" value={form.consultationFee} onChange={(event) => setForm({ ...form, consultationFee: event.target.value })} /></label>
           <label className="grid gap-1.5 text-sm font-medium">Mode<select required value={form.mode} onChange={(event) => setForm({ ...form, mode: event.target.value as SlotForm["mode"] })} className="h-10 rounded-lg border border-input bg-background px-3 text-sm"><option value="In-Person">In-Person</option><option value="Online">Online</option></select></label>
           <div className="flex items-end gap-2"><Button type="submit" disabled={saving} className="gap-2">{saving ? <LoaderCircle className="size-4 animate-spin" /> : editingId ? <Pencil className="size-4" /> : <Plus className="size-4" />}{saving ? "Saving…" : editingId ? "Save changes" : "Add slot"}</Button>{editingId && <Button type="button" variant="outline" onClick={() => { setEditingId(null); setForm(blankForm()); }}>Cancel edit</Button>}</div>
         </form>
