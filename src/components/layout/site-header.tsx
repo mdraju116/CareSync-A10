@@ -1,5 +1,8 @@
+"use client";
+
 import { HeartPulse, Menu } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { AuthActions } from "@/components/layout/auth-actions";
 
@@ -14,6 +17,14 @@ const navigation = [
 ];
 
 export function SiteHeader() {
+  const pathname = usePathname();
+
+  function isActive(href: string) {
+    const route = href.split("#")[0];
+    if (route === "/") return pathname === "/";
+    return pathname === route || pathname.startsWith(`${route}/`);
+  }
+
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-xl">
       <div className="mx-auto flex h-18 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
@@ -25,15 +36,19 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Main navigation" className="hidden items-center gap-6 xl:flex">
-          {navigation.map((item) => (
+          {navigation.map((item) => {
+            const active = isActive(item.href);
+            return (
             <Link
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              aria-current={active ? "page" : undefined}
+              className={`relative py-2 text-sm font-medium transition-colors after:absolute after:inset-x-0 after:-bottom-[1.125rem] after:h-0.5 after:rounded-full after:bg-primary after:transition-transform ${active ? "text-foreground after:scale-x-100" : "text-muted-foreground after:scale-x-0 hover:text-foreground"}`}
               href={item.href}
               key={item.label}
             >
               {item.label}
             </Link>
-          ))}
+            );
+          })}
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
@@ -54,15 +69,19 @@ export function SiteHeader() {
               aria-label="Mobile navigation"
               className="absolute right-0 top-12 flex w-64 flex-col gap-1 rounded-xl border bg-card p-2 text-card-foreground shadow-lg"
             >
-              {navigation.map((item) => (
+              {navigation.map((item) => {
+                const active = isActive(item.href);
+                return (
                 <Link
-                  className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted"
+                  aria-current={active ? "page" : undefined}
+                  className={`rounded-lg px-3 py-2 text-sm font-medium ${active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"}`}
                   href={item.href}
                   key={item.label}
                 >
                   {item.label}
                 </Link>
-              ))}
+                );
+              })}
               <div className="mt-1 border-t p-2 pb-1"><AuthActions mobile /></div>
             </nav>
           </details>

@@ -3,12 +3,14 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, HeartPulse, ShieldCheck } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, HeartPulse, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { loginAccount, registerAccount } from "@/lib/auth-client";
+import { internationalPhoneValue, phoneCountries, phoneNumberError } from "@/lib/phone-validation";
 import { useAuth } from "@/providers/auth-provider";
+import { PhoneNumberInput } from "@/components/shared/phone-number-input";
 
 type AuthMode = "login" | "register";
 type RegistrationRole = "User" | "Operator";
@@ -61,11 +63,13 @@ function validateEmail(email: string): boolean {
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const isLogin = mode === "login";
   const [role, setRole] = useState<RegistrationRole>("User");
+  const [phoneCallingCode, setPhoneCallingCode] = useState(phoneCountries[0].callingCode);
   const [fields, setFields] = useState<FormFields>(emptyFields);
   const [errors, setErrors] = useState<FormErrors>({});
   const [notice, setNotice] = useState("");
   const [noticeType, setNoticeType] = useState<"error" | "success">("error");
   const [pending, setPending] = useState(false);
+  const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
   const router = useRouter();
   const { setAuthenticatedUser } = useAuth();
   const isDoctorRegistration = !isLogin && role === "Operator";
@@ -92,6 +96,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
     if (fields.name.trim().length < 2 || fields.name.trim().length > 100) nextErrors.name = "Enter a name between 2 and 100 characters.";
     if (fields.phone.trim().length > 30) nextErrors.phone = "Phone number must be 30 characters or fewer.";
+    else if (fields.phone.trim()) nextErrors.phone = phoneNumberError(fields.phone, phoneCallingCode) || undefined;
     if (fields.confirmPassword !== fields.password) nextErrors.confirmPassword = "Passwords do not match.";
 
     if (isDoctorRegistration) {
@@ -130,7 +135,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           email: fields.email.trim(),
           password: fields.password,
           role,
-          ...(fields.phone.trim() ? { phone: fields.phone.trim() } : {}),
+          ...(fields.phone.trim() ? { phone: internationalPhoneValue(fields.phone, phoneCallingCode) } : {}),
           ...(isDoctorRegistration
             ? {
                 doctor: {
@@ -175,8 +180,11 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   function renderInput(field: keyof FormFields, id: string, label: string, options: { type?: string; autoComplete?: string; required?: boolean; placeholder?: string; min?: string; maxLength?: number; step?: string } = {}) {
     const errorId = `${id}-error`;
+    const isPassword = options.type === "password";
+    const isVisible = Boolean(visiblePasswords[field]);
     return (
       <FormField error={errors[field]} id={id} label={label}>
+        <div className={isPassword ? "relative" : undefined}>
         <Input
           aria-describedby={errors[field] ? errorId : undefined}
           aria-invalid={Boolean(errors[field])}
@@ -190,9 +198,23 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           required={options.required}
           disabled={pending}
           step={options.step}
-          type={options.type ?? "text"}
+          className={isPassword ? "pr-11" : undefined}
+          type={isPassword && isVisible ? "text" : options.type ?? "text"}
           value={fields[field]}
         />
+        {isPassword && (
+          <button
+            aria-label={`${isVisible ? "Hide" : "Show"} ${label.toLowerCase()}`}
+            aria-pressed={isVisible}
+            className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            disabled={pending}
+            onClick={() => setVisiblePasswords((current) => ({ ...current, [field]: !current[field] }))}
+            type="button"
+          >
+            {isVisible ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+          </button>
+        )}
+        </div>
       </FormField>
     );
   }
@@ -233,7 +255,20 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
             {!isLogin && renderInput("name", "account-name", "Full name", { autoComplete: "name", maxLength: 100, placeholder: "Your name", required: true })}
             {renderInput("email", "account-email", "Email address", { autoComplete: "email", maxLength: 254, placeholder: "you@example.com", required: true, type: "email" })}
-            {!isLogin && renderInput("phone", "account-phone", "Phone number (optional)", { autoComplete: "tel", maxLength: 30, placeholder: "+880 1..." })}
+            {!isLogin && (
+              <FormField error={errors.phone} id="account-phone" label="Phone number (optional)">
+                <PhoneNumberInput
+                  describedBy={errors.phone ? "account-phone-error" : undefined}
+                  callingCode={phoneCallingCode}
+                  id="account-phone"
+                  invalid={Boolean(errors.phone)}
+                  onChange={(value) => updateField("phone", value)}
+                  onCallingCodeChange={setPhoneCallingCode}
+                  placeholder="Enter your national number"
+                  value={fields.phone}
+                />
+              </FormField>
+            )}
             {renderInput("password", "account-password", "Password", { autoComplete: isLogin ? "current-password" : "new-password", maxLength: 128, placeholder: isLogin ? "Enter your password" : "At least 6 characters", required: true, type: "password" })}
             {!isLogin && renderInput("confirmPassword", "confirm-password", "Confirm password", { autoComplete: "new-password", maxLength: 128, placeholder: "Enter your password again", required: true, type: "password" })}
 

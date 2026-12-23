@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { HeartPulse, LayoutDashboard, Menu, Search, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { HeartPulse, LayoutDashboard, LogOut, Menu, Search, Settings, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth-provider";
 import type { UserRole } from "@/types/auth";
 
@@ -22,35 +22,58 @@ const roleLabels: Record<UserRole, string> = {
 };
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   if (!user) return null;
 
   const navigation = [
     { href: dashboardByRole[user.role], label: "Overview", icon: LayoutDashboard },
     { href: "/doctors", label: "Find specialists", icon: Search },
+    { href: "/profile", label: "Profile settings", icon: Settings },
   ];
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    setLogoutError("");
+    const result = await logout();
+    setLoggingOut(false);
+    if (!result.success) {
+      setLogoutError(result.message || "Unable to sign out right now.");
+      return;
+    }
+    router.replace("/");
+  }
 
   function renderNavigation(mobile = false) {
     return (
-      <nav aria-label={mobile ? "Dashboard mobile navigation" : "Dashboard navigation"} className="flex flex-col gap-1">
-        {navigation.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href;
-          return (
-            <Link
-              aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
-              href={href}
-              key={href}
-              onClick={mobile ? () => setMobileMenuOpen(false) : undefined}
-            >
-              <Icon aria-hidden="true" className="size-4" />{label}
-            </Link>
-          );
-        })}
-      </nav>
+      <>
+        <nav aria-label={mobile ? "Dashboard mobile navigation" : "Dashboard navigation"} className="flex flex-col gap-1">
+          {navigation.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href;
+            return (
+              <Link
+                aria-current={active ? "page" : undefined}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+                href={href}
+                key={href}
+                onClick={mobile ? () => setMobileMenuOpen(false) : undefined}
+              >
+                <Icon aria-hidden="true" className="size-4" />{label}
+              </Link>
+            );
+          })}
+        </nav>
+        <Button className="mt-2 w-full justify-start gap-3 px-3" disabled={loggingOut} onClick={() => void handleLogout()} type="button" variant="ghost">
+          <LogOut aria-hidden="true" className="size-4" />
+          {loggingOut ? "Signing out…" : "Log out"}
+        </Button>
+        {logoutError && <p className="px-3 pt-1 text-xs text-destructive" role="alert">{logoutError}</p>}
+      </>
     );
   }
 
@@ -84,7 +107,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               </div>
               <div><Badge variant="secondary">{roleLabels[user.role]}</Badge></div>
               {renderNavigation()}
-              <Link className={`${buttonVariants({ className: "w-full", variant: "outline" })}`} href="/">Return to CareSync</Link>
+              <Link className="flex h-8 items-center justify-center rounded-lg border bg-background px-2.5 text-sm font-medium hover:bg-muted" href="/">Return to CareSync</Link>
             </div>
           </aside>
 
