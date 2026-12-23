@@ -1,0 +1,1875 @@
+{
+  
+  "mongodbImport": {
+    "format": "MongoDB Extended JSON v2",
+    "collections": {
+      "users": "users",
+      "doctors": "doctors"
+    },
+    "steps": [
+      "Insert users array into users collection first.",
+      "Then insert doctors array into doctors collection.",
+      "Department references point to existing departments by ObjectId.",
+      "Doctor profiles start Pending and unverified; admin approval should set isVerified=true."
+    ],
+    "demoLoginPassword": "Raju@123",
+    "upsertFields": {
+      "users": [
+        "email"
+      ],
+      "doctors": [
+        "registrationNumber"
+      ]
+    }
+  },
+  "departments": [
+    {
+      "name": "Cardiology & Vascular",
+      "departmentId": {
+        "$oid": "6b29482a95956ee99bbb3b91"
+      }
+    },
+    {
+      "name": "Dentistry",
+      "departmentId": {
+        "$oid": "6b2c0618f7a2a9f3be0b955d"
+      }
+    },
+    {
+      "name": "Dermatology",
+      "departmentId": {
+        "$oid": "6b2c0490f7a2a9f3be0b9555"
+      }
+    },
+    {
+      "name": "ENT",
+      "departmentId": {
+        "$oid": "6b2c05f7f7a2a9f3be0b955b"
+      }
+    },
+    {
+      "name": "Endocrinology",
+      "departmentId": {
+        "$oid": "6b2c06bdf7a2a9f3be0b9565"
+      }
+    },
+    {
+      "name": "Gastroenterology",
+      "departmentId": {
+        "$oid": "6b2c0638f7a2a9f3be0b955f"
+      }
+    },
+    {
+      "name": "General Medicine",
+      "departmentId": {
+        "$oid": "6b2c05b8f7a2a9f3be0b9557"
+      }
+    },
+    {
+      "name": "Gynecology & Obstetrics",
+      "departmentId": {
+        "$oid": "6b2c05d8f7a2a9f3be0b9559"
+      }
+    },
+    {
+      "name": "Infectious Disease",
+      "departmentId": {
+        "$oid": "6b2c06aaf7a2a9f3be0b9564"
+      }
+    },
+    {
+      "name": "Nephrology",
+      "departmentId": {
+        "$oid": "6b2c062bf7a2a9f3be0b955e"
+      }
+    },
+    {
+      "name": "Neurology",
+      "departmentId": {
+        "$oid": "6b2c0482f7a2a9f3be0b9554"
+      }
+    },
+    {
+      "name": "Nutrition & Dietetics",
+      "departmentId": {
+        "$oid": "6b2c0698f7a2a9f3be0b9563"
+      }
+    },
+    {
+      "name": "Oncology",
+      "departmentId": {
+        "$oid": "6b2c068af7a2a9f3be0b9562"
+      }
+    },
+    {
+      "name": "Ophthalmology",
+      "departmentId": {
+        "$oid": "6b2c05ebf7a2a9f3be0b955a"
+      }
+    },
+    {
+      "name": "Orthopedics",
+      "departmentId": {
+        "$oid": "6b2c049cf7a2a9f3be0b9556"
+      }
+    },
+    {
+      "name": "Pediatrics",
+      "departmentId": {
+        "$oid": "6b2c05c8f7a2a9f3be0b9558"
+      }
+    },
+    {
+      "name": "Psychiatry",
+      "departmentId": {
+        "$oid": "6b2c0608f7a2a9f3be0b955c"
+      }
+    },
+    {
+      "name": "Pulmonology",
+      "departmentId": {
+        "$oid": "6b2c065ff7a2a9f3be0b9560"
+      }
+    }
+  ],
+  "users": [
+    {
+      "_id": {
+        "$oid": "320d5da1bb04eeee8f4000f6"
+      },
+      "name": "Dr. Nafis Rahman",
+      "email": "nafis.rahman@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000001",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.000Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.018Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6af18cfe2130ea85d5418f02"
+      },
+      "name": "Dr. Samira Tasnim",
+      "email": "samira.tasnim@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000002",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.018Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.018Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "dda6dc2e7e063b63772f2630"
+      },
+      "name": "Dr. Tahmid Hasan",
+      "email": "tahmid.hasan@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000003",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "d3dbefb16dd3d9945f2aef4d"
+      },
+      "name": "Dr. Nusrat Jahan",
+      "email": "nusrat.jahan@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000004",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "ea8e894c957f13fbacc0c93b"
+      },
+      "name": "Dr. Farhan Kabir",
+      "email": "farhan.kabir@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000005",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6294a133bede0c540ab42800"
+      },
+      "name": "Dr. Maliha Sultana",
+      "email": "maliha.sultana@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000006",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "4f9bf9111c1f9b95695a394e"
+      },
+      "name": "Dr. Ahsanul Karim",
+      "email": "ahsanul.karim@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000007",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "abe110c49f0c3fad9dd11d05"
+      },
+      "name": "Dr. Sadia Islam",
+      "email": "sadia.islam@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000008",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "f6c1e91c0ccec7b2b0bd600e"
+      },
+      "name": "Dr. Mahmudul Hasan",
+      "email": "mahmudul.hasan@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000009",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "94ddf9fd3ab794433988a2e0"
+      },
+      "name": "Dr. Tanjina Akter",
+      "email": "tanjina.akter@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000010",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "8b056dd202357b1e9318d1ff"
+      },
+      "name": "Dr. Rashedul Alam",
+      "email": "rashedul.alam@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000011",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "18508df0042aecb0cc6ca2d3"
+      },
+      "name": "Dr. Iffat Ara",
+      "email": "iffat.ara@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000012",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "459f823d62f00d0f34c87911"
+      },
+      "name": "Dr. Shahriar Ahmed",
+      "email": "shahriar.ahmed@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000013",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "76b05484c190fa008ef9d9cd"
+      },
+      "name": "Dr. Momena Khatun",
+      "email": "momena.khatun@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000014",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "a8f45646e03ce09a9ea80cd8"
+      },
+      "name": "Dr. Nabila Chowdhury",
+      "email": "nabila.chowdhury@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000015",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "b2d166fe9d6c60aada6602dc"
+      },
+      "name": "Dr. Sharmin Yasmin",
+      "email": "sharmin.yasmin@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000016",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "49b7e057e5bead9b41ec4c38"
+      },
+      "name": "Dr. Arif Hossain",
+      "email": "arif.hossain@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000017",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "ac44871c31054e3114811450"
+      },
+      "name": "Dr. Fahmida Noor",
+      "email": "fahmida.noor@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000018",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "cc1f0193ba3b6328cf5499da"
+      },
+      "name": "Dr. Sabbir Ahmed",
+      "email": "sabbir.ahmed@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000019",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "55201b3c21a7b6603538c1c5"
+      },
+      "name": "Dr. Rumana Haque",
+      "email": "rumana.haque@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000020",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "5910ce7db97836c3a52a1ec3"
+      },
+      "name": "Dr. Imran Hossain",
+      "email": "imran.hossain@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000021",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "7a47a2e90414f97bf1f92cfe"
+      },
+      "name": "Dr. Tasnim Jahan",
+      "email": "tasnim.jahan@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000022",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "b31a099b5423ec0d67e3d408"
+      },
+      "name": "Dr. Mehjabin Sarker",
+      "email": "mehjabin.sarker@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000023",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "34185ac82b6000e89ef2a9d9"
+      },
+      "name": "Dr. Rezaul Karim",
+      "email": "rezaul.karim@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000024",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "367a7c519d55871a38ef39a3"
+      },
+      "name": "Dr. Samiul Bashar",
+      "email": "samiul.bashar@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000025",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "920805cd22edafb3b38be2a3"
+      },
+      "name": "Dr. Anika Mahmud",
+      "email": "anika.mahmud@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000026",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "03212410a25af1fedff78863"
+      },
+      "name": "Dr. Nayeem Uddin",
+      "email": "nayeem.uddin@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000027",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "0787f742429a0c96b160be36"
+      },
+      "name": "Dr. Mahruba Rahman",
+      "email": "mahruba.rahman@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000028",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "4408f3ff7914f0ec701f067e"
+      },
+      "name": "Dr. Faisal Mahmud",
+      "email": "faisal.mahmud@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000029",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "9b5ff183e4fd972f4b7bb776"
+      },
+      "name": "Dr. Raihan Kabir",
+      "email": "raihan.kabir@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000030",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "2eb6466740748aa6d1518166"
+      },
+      "name": "Dr. Sanjida Akter",
+      "email": "sanjida.akter@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000031",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "1c4f475ad7dec9dc6deb771e"
+      },
+      "name": "Dr. Mushfiqur Rahman",
+      "email": "mushfiqur.rahman@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000032",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "62155e1fda11d2dfc7b811e4"
+      },
+      "name": "Dr. Nafisa Karim",
+      "email": "nafisa.karim@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000033",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "4730661f768e63a9765aa4d0"
+      },
+      "name": "Dr. Zubair Ahmed",
+      "email": "zubair.ahmed@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000034",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "8d1c081ef5e157be82a6abf7"
+      },
+      "name": "Dr. Mizanur Rahman",
+      "email": "mizanur.rahman@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000035",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "90f6551fe7a0b6805372667e"
+      },
+      "name": "Dr. Farzana Haque",
+      "email": "farzana.haque@caresync.test",
+      "passwordHash": "$2b$12$lToX9kjsbcMHYv5L0GnxA.7zrGFsG3dtS0TjGyEmQaC2Fzpo8j7QO",
+      "role": "Operator",
+      "phone": "+8801700000036",
+      "isActive": true,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    }
+  ],
+  "doctors": [
+    {
+      "_id": {
+        "$oid": "2a2985579128c6adf57207ed"
+      },
+      "user": {
+        "$oid": "320d5da1bb04eeee8f4000f6"
+      },
+      "specialty": "Cardiology",
+      "department": {
+        "$oid": "6b29482a95956ee99bbb3b91"
+      },
+      "qualifications": [
+        "MBBS",
+        "MD (Cardiology)"
+      ],
+      "registrationNumber": "9000000001",
+      "consultationFee": 1800,
+      "location": {
+        "city": "Dhaka",
+        "address": "Dhanmondi, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.000Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.018Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "df5fb6c24f0d6f937d0b5618"
+      },
+      "user": {
+        "$oid": "6af18cfe2130ea85d5418f02"
+      },
+      "specialty": "Cardiology",
+      "department": {
+        "$oid": "6b29482a95956ee99bbb3b91"
+      },
+      "qualifications": [
+        "MBBS",
+        "FCPS (Medicine)",
+        "MD (Cardiology)"
+      ],
+      "registrationNumber": "9000000002",
+      "consultationFee": 1500,
+      "location": {
+        "city": "Chattogram",
+        "address": "Panchlaish, Chattogram"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.018Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.018Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "fe21cce7da728139080b7618"
+      },
+      "user": {
+        "$oid": "dda6dc2e7e063b63772f2630"
+      },
+      "specialty": "Dentistry",
+      "department": {
+        "$oid": "6b2c0618f7a2a9f3be0b955d"
+      },
+      "qualifications": [
+        "BDS",
+        "MS (Oral & Maxillofacial Surgery)"
+      ],
+      "registrationNumber": "9000000003",
+      "consultationFee": 1000,
+      "location": {
+        "city": "Sylhet",
+        "address": "Zindabazar, Sylhet"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "f4341dd49df73957dbd45438"
+      },
+      "user": {
+        "$oid": "d3dbefb16dd3d9945f2aef4d"
+      },
+      "specialty": "Dentistry",
+      "department": {
+        "$oid": "6b2c0618f7a2a9f3be0b955d"
+      },
+      "qualifications": [
+        "BDS",
+        "MPH"
+      ],
+      "registrationNumber": "9000000004",
+      "consultationFee": 800,
+      "location": {
+        "city": "Rajshahi",
+        "address": "Shaheb Bazar, Rajshahi"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "650f441418283ef03e851008"
+      },
+      "user": {
+        "$oid": "ea8e894c957f13fbacc0c93b"
+      },
+      "specialty": "Dermatology",
+      "department": {
+        "$oid": "6b2c0490f7a2a9f3be0b9555"
+      },
+      "qualifications": [
+        "MBBS",
+        "DDV"
+      ],
+      "registrationNumber": "9000000005",
+      "consultationFee": 1200,
+      "location": {
+        "city": "Dhaka",
+        "address": "Uttara, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "1ca083d827871e06bd725604"
+      },
+      "user": {
+        "$oid": "6294a133bede0c540ab42800"
+      },
+      "specialty": "Dermatology",
+      "department": {
+        "$oid": "6b2c0490f7a2a9f3be0b9555"
+      },
+      "qualifications": [
+        "MBBS",
+        "FCPS (Dermatology)"
+      ],
+      "registrationNumber": "9000000006",
+      "consultationFee": 1500,
+      "location": {
+        "city": "Khulna",
+        "address": "Sonadanga, Khulna"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "899cce854e6446998f8f1596"
+      },
+      "user": {
+        "$oid": "4f9bf9111c1f9b95695a394e"
+      },
+      "specialty": "ENT",
+      "department": {
+        "$oid": "6b2c05f7f7a2a9f3be0b955b"
+      },
+      "qualifications": [
+        "MBBS",
+        "DLO",
+        "FCPS (ENT)"
+      ],
+      "registrationNumber": "9000000007",
+      "consultationFee": 1200,
+      "location": {
+        "city": "Rangpur",
+        "address": "Medical More, Rangpur"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "33fb86ed303c59bc38b6db39"
+      },
+      "user": {
+        "$oid": "abe110c49f0c3fad9dd11d05"
+      },
+      "specialty": "ENT",
+      "department": {
+        "$oid": "6b2c05f7f7a2a9f3be0b955b"
+      },
+      "qualifications": [
+        "MBBS",
+        "MS (ENT)"
+      ],
+      "registrationNumber": "9000000008",
+      "consultationFee": 1000,
+      "location": {
+        "city": "Cumilla",
+        "address": "Kandirpar, Cumilla"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "8204ab607663d4aa3804b551"
+      },
+      "user": {
+        "$oid": "f6c1e91c0ccec7b2b0bd600e"
+      },
+      "specialty": "Endocrinology",
+      "department": {
+        "$oid": "6b2c06bdf7a2a9f3be0b9565"
+      },
+      "qualifications": [
+        "MBBS",
+        "MD (Endocrinology)"
+      ],
+      "registrationNumber": "9000000009",
+      "consultationFee": 1800,
+      "location": {
+        "city": "Dhaka",
+        "address": "Mirpur, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "31eb727b08f73ddf64cc0280"
+      },
+      "user": {
+        "$oid": "94ddf9fd3ab794433988a2e0"
+      },
+      "specialty": "Endocrinology",
+      "department": {
+        "$oid": "6b2c06bdf7a2a9f3be0b9565"
+      },
+      "qualifications": [
+        "MBBS",
+        "DEM"
+      ],
+      "registrationNumber": "9000000010",
+      "consultationFee": 1200,
+      "location": {
+        "city": "Mymensingh",
+        "address": "Charpara, Mymensingh"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "7f037046b56413136c9593ff"
+      },
+      "user": {
+        "$oid": "8b056dd202357b1e9318d1ff"
+      },
+      "specialty": "Gastroenterology",
+      "department": {
+        "$oid": "6b2c0638f7a2a9f3be0b955f"
+      },
+      "qualifications": [
+        "MBBS",
+        "MD (Gastroenterology)"
+      ],
+      "registrationNumber": "9000000011",
+      "consultationFee": 1800,
+      "location": {
+        "city": "Dhaka",
+        "address": "Mohakhali, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "339572f89e93a716a59d840a"
+      },
+      "user": {
+        "$oid": "18508df0042aecb0cc6ca2d3"
+      },
+      "specialty": "Gastroenterology",
+      "department": {
+        "$oid": "6b2c0638f7a2a9f3be0b955f"
+      },
+      "qualifications": [
+        "MBBS",
+        "FCPS (Medicine)",
+        "MD (Gastroenterology)"
+      ],
+      "registrationNumber": "9000000012",
+      "consultationFee": 1500,
+      "location": {
+        "city": "Bogura",
+        "address": "Satmatha, Bogura"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "5a3fb273fb641c79f43e5a69"
+      },
+      "user": {
+        "$oid": "459f823d62f00d0f34c87911"
+      },
+      "specialty": "General Medicine",
+      "department": {
+        "$oid": "6b2c05b8f7a2a9f3be0b9557"
+      },
+      "qualifications": [
+        "MBBS",
+        "FCPS (Medicine)"
+      ],
+      "registrationNumber": "9000000013",
+      "consultationFee": 1000,
+      "location": {
+        "city": "Barishal",
+        "address": "Sadar Road, Barishal"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "bff178a463928566d9c399f4"
+      },
+      "user": {
+        "$oid": "76b05484c190fa008ef9d9cd"
+      },
+      "specialty": "General Medicine",
+      "department": {
+        "$oid": "6b2c05b8f7a2a9f3be0b9557"
+      },
+      "qualifications": [
+        "MBBS",
+        "MD (Internal Medicine)"
+      ],
+      "registrationNumber": "9000000014",
+      "consultationFee": 900,
+      "location": {
+        "city": "Narayanganj",
+        "address": "Chashara, Narayanganj"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "510d0ca7be30e89f93a48593"
+      },
+      "user": {
+        "$oid": "a8f45646e03ce09a9ea80cd8"
+      },
+      "specialty": "Gynecology & Obstetrics",
+      "department": {
+        "$oid": "6b2c05d8f7a2a9f3be0b9559"
+      },
+      "qualifications": [
+        "MBBS",
+        "FCPS (Obs & Gynae)"
+      ],
+      "registrationNumber": "9000000015",
+      "consultationFee": 1500,
+      "location": {
+        "city": "Dhaka",
+        "address": "Lalmatia, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "a556af00093eeff9c55dee9a"
+      },
+      "user": {
+        "$oid": "b2d166fe9d6c60aada6602dc"
+      },
+      "specialty": "Gynecology & Obstetrics",
+      "department": {
+        "$oid": "6b2c05d8f7a2a9f3be0b9559"
+      },
+      "qualifications": [
+        "MBBS",
+        "MS (Obs & Gynae)"
+      ],
+      "registrationNumber": "9000000016",
+      "consultationFee": 1200,
+      "location": {
+        "city": "Jashore",
+        "address": "Jashore Sadar"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "97cec4fd8894d43415d598d2"
+      },
+      "user": {
+        "$oid": "49b7e057e5bead9b41ec4c38"
+      },
+      "specialty": "Infectious Disease",
+      "department": {
+        "$oid": "6b2c06aaf7a2a9f3be0b9564"
+      },
+      "qualifications": [
+        "MBBS",
+        "MD (Infectious Diseases)"
+      ],
+      "registrationNumber": "9000000017",
+      "consultationFee": 1600,
+      "location": {
+        "city": "Dhaka",
+        "address": "Shyamoli, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "50c77343418b2cbf46994133"
+      },
+      "user": {
+        "$oid": "ac44871c31054e3114811450"
+      },
+      "specialty": "Infectious Disease",
+      "department": {
+        "$oid": "6b2c06aaf7a2a9f3be0b9564"
+      },
+      "qualifications": [
+        "MBBS",
+        "FCPS (Medicine)"
+      ],
+      "registrationNumber": "9000000018",
+      "consultationFee": 1000,
+      "location": {
+        "city": "Cox's Bazar",
+        "address": "Kolatoli, Cox's Bazar"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "7afa97631610a7b785f3e544"
+      },
+      "user": {
+        "$oid": "cc1f0193ba3b6328cf5499da"
+      },
+      "specialty": "Nephrology",
+      "department": {
+        "$oid": "6b2c062bf7a2a9f3be0b955e"
+      },
+      "qualifications": [
+        "MBBS",
+        "MD (Nephrology)"
+      ],
+      "registrationNumber": "9000000019",
+      "consultationFee": 1800,
+      "location": {
+        "city": "Dhaka",
+        "address": "Green Road, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "99df8b3cfacc25f3ab460e3d"
+      },
+      "user": {
+        "$oid": "55201b3c21a7b6603538c1c5"
+      },
+      "specialty": "Nephrology",
+      "department": {
+        "$oid": "6b2c062bf7a2a9f3be0b955e"
+      },
+      "qualifications": [
+        "MBBS",
+        "FCPS (Medicine)",
+        "MD (Nephrology)"
+      ],
+      "registrationNumber": "9000000020",
+      "consultationFee": 1500,
+      "location": {
+        "city": "Rajshahi",
+        "address": "Laxmipur, Rajshahi"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6530b6d271f401da94855370"
+      },
+      "user": {
+        "$oid": "5910ce7db97836c3a52a1ec3"
+      },
+      "specialty": "Neurology",
+      "department": {
+        "$oid": "6b2c0482f7a2a9f3be0b9554"
+      },
+      "qualifications": [
+        "MBBS",
+        "MD (Neurology)"
+      ],
+      "registrationNumber": "9000000021",
+      "consultationFee": 1800,
+      "location": {
+        "city": "Dhaka",
+        "address": "Farmgate, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "001c2baf02371542cfe6c9fa"
+      },
+      "user": {
+        "$oid": "7a47a2e90414f97bf1f92cfe"
+      },
+      "specialty": "Neurology",
+      "department": {
+        "$oid": "6b2c0482f7a2a9f3be0b9554"
+      },
+      "qualifications": [
+        "MBBS",
+        "FCPS (Medicine)",
+        "MD (Neurology)"
+      ],
+      "registrationNumber": "9000000022",
+      "consultationFee": 1600,
+      "location": {
+        "city": "Chattogram",
+        "address": "GEC Circle, Chattogram"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "55e283825687939246f7f37d"
+      },
+      "user": {
+        "$oid": "b31a099b5423ec0d67e3d408"
+      },
+      "specialty": "Nutrition & Dietetics",
+      "department": {
+        "$oid": "6b2c0698f7a2a9f3be0b9563"
+      },
+      "qualifications": [
+        "BSc (Nutrition)",
+        "MSc (Nutrition)"
+      ],
+      "registrationNumber": "9000000023",
+      "consultationFee": 800,
+      "location": {
+        "city": "Dhaka",
+        "address": "Banani, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "97a8543648ce1efe629f2b6b"
+      },
+      "user": {
+        "$oid": "34185ac82b6000e89ef2a9d9"
+      },
+      "specialty": "Nutrition & Dietetics",
+      "department": {
+        "$oid": "6b2c0698f7a2a9f3be0b9563"
+      },
+      "qualifications": [
+        "BSc (Food & Nutrition)",
+        "MPH"
+      ],
+      "registrationNumber": "9000000024",
+      "consultationFee": 700,
+      "location": {
+        "city": "Khulna",
+        "address": "KDA Avenue, Khulna"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "abb106f018b13cb3ce92e0b9"
+      },
+      "user": {
+        "$oid": "367a7c519d55871a38ef39a3"
+      },
+      "specialty": "Oncology",
+      "department": {
+        "$oid": "6b2c068af7a2a9f3be0b9562"
+      },
+      "qualifications": [
+        "MBBS",
+        "MD (Medical Oncology)"
+      ],
+      "registrationNumber": "9000000025",
+      "consultationFee": 2000,
+      "location": {
+        "city": "Dhaka",
+        "address": "Mohakhali, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.019Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "17698bd0daef0dfcc3e30a84"
+      },
+      "user": {
+        "$oid": "920805cd22edafb3b38be2a3"
+      },
+      "specialty": "Oncology",
+      "department": {
+        "$oid": "6b2c068af7a2a9f3be0b9562"
+      },
+      "qualifications": [
+        "MBBS",
+        "FCPS (Radiotherapy)"
+      ],
+      "registrationNumber": "9000000026",
+      "consultationFee": 1800,
+      "location": {
+        "city": "Rajshahi",
+        "address": "Laxmipur, Rajshahi"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "b0ec1f226c902e762fe5f6d0"
+      },
+      "user": {
+        "$oid": "03212410a25af1fedff78863"
+      },
+      "specialty": "Ophthalmology",
+      "department": {
+        "$oid": "6b2c05ebf7a2a9f3be0b955a"
+      },
+      "qualifications": [
+        "MBBS",
+        "DO",
+        "FCPS (Ophthalmology)"
+      ],
+      "registrationNumber": "9000000027",
+      "consultationFee": 1200,
+      "location": {
+        "city": "Dhaka",
+        "address": "Farmgate, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "66619f50ff6e9c55a2be81f1"
+      },
+      "user": {
+        "$oid": "0787f742429a0c96b160be36"
+      },
+      "specialty": "Ophthalmology",
+      "department": {
+        "$oid": "6b2c05ebf7a2a9f3be0b955a"
+      },
+      "qualifications": [
+        "MBBS",
+        "MS (Ophthalmology)"
+      ],
+      "registrationNumber": "9000000028",
+      "consultationFee": 1000,
+      "location": {
+        "city": "Sylhet",
+        "address": "Subid Bazar, Sylhet"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "4a64d9ec3972f84a05b51db2"
+      },
+      "user": {
+        "$oid": "4408f3ff7914f0ec701f067e"
+      },
+      "specialty": "Orthopedics",
+      "department": {
+        "$oid": "6b2c049cf7a2a9f3be0b9556"
+      },
+      "qualifications": [
+        "MBBS",
+        "MS (Orthopedics)"
+      ],
+      "registrationNumber": "9000000029",
+      "consultationFee": 1800,
+      "location": {
+        "city": "Dhaka",
+        "address": "Dhanmondi, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "36a0276cec14e92c7d2b7518"
+      },
+      "user": {
+        "$oid": "9b5ff183e4fd972f4b7bb776"
+      },
+      "specialty": "Orthopedics",
+      "department": {
+        "$oid": "6b2c049cf7a2a9f3be0b9556"
+      },
+      "qualifications": [
+        "MBBS",
+        "D-Ortho",
+        "FCPS (Orthopedics)"
+      ],
+      "registrationNumber": "9000000030",
+      "consultationFee": 1400,
+      "location": {
+        "city": "Mymensingh",
+        "address": "Charpara, Mymensingh"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "116d42a957289f7bfda2ab2a"
+      },
+      "user": {
+        "$oid": "2eb6466740748aa6d1518166"
+      },
+      "specialty": "Pediatrics",
+      "department": {
+        "$oid": "6b2c05c8f7a2a9f3be0b9558"
+      },
+      "qualifications": [
+        "MBBS",
+        "FCPS (Pediatrics)"
+      ],
+      "registrationNumber": "9000000031",
+      "consultationFee": 1200,
+      "location": {
+        "city": "Chattogram",
+        "address": "Panchlaish, Chattogram"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "f84861155329c2c5492a1ac4"
+      },
+      "user": {
+        "$oid": "1c4f475ad7dec9dc6deb771e"
+      },
+      "specialty": "Pediatrics",
+      "department": {
+        "$oid": "6b2c05c8f7a2a9f3be0b9558"
+      },
+      "qualifications": [
+        "MBBS",
+        "MD (Pediatrics)"
+      ],
+      "registrationNumber": "9000000032",
+      "consultationFee": 1000,
+      "location": {
+        "city": "Rangpur",
+        "address": "Jahaj Company More, Rangpur"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "4abd61df92bdd7eb9a58b88c"
+      },
+      "user": {
+        "$oid": "62155e1fda11d2dfc7b811e4"
+      },
+      "specialty": "Psychiatry",
+      "department": {
+        "$oid": "6b2c0608f7a2a9f3be0b955c"
+      },
+      "qualifications": [
+        "MBBS",
+        "MD (Psychiatry)"
+      ],
+      "registrationNumber": "9000000033",
+      "consultationFee": 1500,
+      "location": {
+        "city": "Dhaka",
+        "address": "Shyamoli, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "2c15cdfe065b55642e8995de"
+      },
+      "user": {
+        "$oid": "4730661f768e63a9765aa4d0"
+      },
+      "specialty": "Psychiatry",
+      "department": {
+        "$oid": "6b2c0608f7a2a9f3be0b955c"
+      },
+      "qualifications": [
+        "MBBS",
+        "FCPS (Psychiatry)"
+      ],
+      "registrationNumber": "9000000034",
+      "consultationFee": 1200,
+      "location": {
+        "city": "Barishal",
+        "address": "Sadar Road, Barishal"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6d1cb0032b6134169b7b7c69"
+      },
+      "user": {
+        "$oid": "8d1c081ef5e157be82a6abf7"
+      },
+      "specialty": "Pulmonology",
+      "department": {
+        "$oid": "6b2c065ff7a2a9f3be0b9560"
+      },
+      "qualifications": [
+        "MBBS",
+        "MD (Chest Diseases)"
+      ],
+      "registrationNumber": "9000000035",
+      "consultationFee": 1600,
+      "location": {
+        "city": "Dhaka",
+        "address": "Mohakhali, Dhaka"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "c2743bbc3022c37498af69ae"
+      },
+      "user": {
+        "$oid": "90f6551fe7a0b6805372667e"
+      },
+      "specialty": "Pulmonology",
+      "department": {
+        "$oid": "6b2c065ff7a2a9f3be0b9560"
+      },
+      "qualifications": [
+        "MBBS",
+        "DTCD",
+        "FCPS (Medicine)"
+      ],
+      "registrationNumber": "9000000036",
+      "consultationFee": 1300,
+      "location": {
+        "city": "Bogura",
+        "address": "Satmatha, Bogura"
+      },
+      "clinicName": "CareSync Clinic",
+      "status": "Pending",
+      "isVerified": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:23:03.020Z"
+      }
+    }
+  ]
+}

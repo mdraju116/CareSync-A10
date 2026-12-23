@@ -1,4 +1,4 @@
-# CareSync Frontend
+# CareSync — Next-Gen Telehealth & Specialist Care Booking Platform
 
 CareSync is a responsive telehealth and specialist care interface built with Next.js App Router, React, TypeScript, and Tailwind CSS. It connects to the CareSync Express API for directory data, authentication, appointments, payments, and role-specific workflows.
 

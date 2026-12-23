@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { loginAccount, loginWithGoogle, logoutAccount, registerAccount } from "@/lib/auth-client";
+import { getApiData } from "@/lib/api-client";
 import { internationalPhoneValue, phoneCountries, phoneNumberError } from "@/lib/phone-validation";
+import type { DepartmentSummary } from "@/types/directory";
 import { useAuth } from "@/providers/auth-provider";
 import { PhoneNumberInput } from "@/components/shared/phone-number-input";
 
@@ -22,6 +24,7 @@ type FormFields = {
   password: string;
   confirmPassword: string;
   specialty: string;
+  departmentId: string;
   qualifications: string;
   registrationNumber: string;
   consultationFee: string;
@@ -51,6 +54,7 @@ const emptyFields: FormFields = {
   password: "",
   confirmPassword: "",
   specialty: "",
+  departmentId: "",
   qualifications: "",
   registrationNumber: "",
   consultationFee: "",
@@ -114,12 +118,31 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [qualificationOther, setQualificationOther] = useState("");
   const [feeChoice, setFeeChoice] = useState("");
   const [cityChoice, setCityChoice] = useState("");
+  const [departments, setDepartments] = useState<DepartmentSummary[]>([]);
+  const [departmentsLoaded, setDepartmentsLoaded] = useState(false);
+  const [departmentsError, setDepartmentsError] = useState("");
   const [googleScriptReady, setGoogleScriptReady] = useState(false);
   const googleButtonRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const { setAuthenticatedUser } = useAuth();
   const isDoctorRegistration = !isLogin && role === "Operator";
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() || "";
+
+  useEffect(() => {
+    if (!isDoctorRegistration) return;
+    let active = true;
+    void getApiData<DepartmentSummary[]>("departments").then((result) => {
+      if (!active) return;
+      if (result.success) {
+        setDepartments(result.data);
+        setDepartmentsError("");
+      } else setDepartmentsError(result.message);
+      setDepartmentsLoaded(true);
+    });
+    return () => { active = false; };
+  }, [isDoctorRegistration]);
+
+  const departmentsLoading = isDoctorRegistration && !departmentsLoaded;
 
   const handleGoogleCredential = useCallback(async (response: GoogleCredentialResponse) => {
     if (!response.credential) return;
@@ -216,6 +239,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     if (fields.confirmPassword !== fields.password) nextErrors.confirmPassword = "Passwords do not match.";
 
     if (isDoctorRegistration) {
+      if (!fields.departmentId) nextErrors.departmentId = "Choose an available department.";
       const qualifications = fields.qualifications.split(/[\n,]/).map((item) => item.trim()).filter(Boolean);
       const fee = Number(fields.consultationFee);
       if (fields.specialty.trim().length < 2 || fields.specialty.trim().length > 100) nextErrors.specialty = "Enter a specialty between 2 and 100 characters.";
@@ -256,6 +280,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             ? {
                 doctor: {
                   specialty: fields.specialty.trim(),
+                  departmentId: fields.departmentId,
                   qualifications: fields.qualifications.split(/[\n,]/).map((item) => item.trim()).filter(Boolean),
                   registrationNumber: fields.registrationNumber.trim(),
                   consultationFee: Number(fields.consultationFee),
@@ -406,6 +431,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                   {specialtyChoice === "other" && <Input aria-label="Other specialty" aria-invalid={Boolean(errors.specialty)} autoComplete="off" id="doctor-specialty" maxLength={100} onChange={(event) => updateField("specialty", event.target.value)} placeholder="Enter a specialty" required value={fields.specialty} />}
                   {errors.specialty && <p className="text-sm text-destructive" id="doctor-specialty-error" role="alert">{errors.specialty}</p>}
                 </fieldset>
+                <FormField error={errors.departmentId} hint="Choose from departments currently available in CareSync." id="doctor-department" label="Department" required>
+                  <select aria-describedby={errors.departmentId ? "doctor-department-error" : undefined} aria-invalid={Boolean(errors.departmentId)} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40" disabled={pending || departmentsLoading || departments.length === 0} id="doctor-department" onChange={(event) => updateField("departmentId", event.target.value)} required value={fields.departmentId}>
+                    <option value="">{departmentsLoading ? "Loading departments…" : departments.length ? "Select a department" : "No departments available"}</option>
+                    {departments.map((department) => <option key={department._id} value={department._id}>{department.name}</option>)}
+                  </select>
+                  {departmentsError && <p className="text-sm text-destructive" role="alert">{departmentsError}</p>}
+                  {!departmentsLoading && !departmentsError && departments.length === 0 && <p className="text-sm text-muted-foreground">Doctor registration is unavailable until an admin adds a department.</p>}
+                </FormField>
                 <fieldset aria-describedby={errors.qualifications ? "doctor-qualifications-error" : undefined} aria-invalid={Boolean(errors.qualifications)} aria-required="true" className="space-y-2" disabled={pending}>
                   <legend className="text-sm font-medium">Qualifications <span aria-hidden="true" className="text-destructive">*</span></legend>
                   <div className="flex flex-wrap gap-2">

@@ -118,7 +118,7 @@ export default async function DoctorDetailsPage({
         <Card>
           <CardHeader>
             <CardTitle>Consultation details</CardTitle>
-            <CardDescription>Fees and clinic details from the verified doctor profile.</CardDescription>
+            <CardDescription>Fees and clinic details from the approved doctor profile.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="border-b pb-4">

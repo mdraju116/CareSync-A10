@@ -11,6 +11,7 @@ export type AuthUser = {
 
 export type DoctorRegistration = {
   specialty: string;
+  departmentId: string;
   qualifications: string[];
   registrationNumber: string;
   consultationFee: number;

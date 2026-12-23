@@ -81,10 +81,10 @@ export default async function DoctorsPage({
   return (
     <main className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
       <header className="mb-8">
-        <Badge variant="success">Verified specialists</Badge>
+        <Badge variant="success">Approved specialists</Badge>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Find a doctor</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-          Search verified specialist profiles and compare departments, locations, consultation fees, and appointment options.
+          Search approved specialist profiles and compare departments, locations, consultation fees, and appointment options.
         </p>
       </header>
 
@@ -155,7 +155,7 @@ export default async function DoctorsPage({
         <>
           <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">{doctorResult.data.pagination.total}</span> verified specialist{doctorResult.data.pagination.total === 1 ? "" : "s"} found
+              <span className="font-semibold text-foreground">{doctorResult.data.pagination.total}</span> approved specialist{doctorResult.data.pagination.total === 1 ? "" : "s"} found
             </p>
             {departmentResult.success && departmentId && (
               <p className="text-sm text-muted-foreground">
