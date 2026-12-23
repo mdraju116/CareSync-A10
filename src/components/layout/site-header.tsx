@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { AuthActions } from "@/components/layout/auth-actions";
+import { useAuth } from "@/providers/auth-provider";
 
 const navigation = [
   { href: "/", label: "Home" },
@@ -18,8 +19,13 @@ const navigation = [
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const visibleNavigation = user?.role === "User"
+    ? [...navigation.slice(0, 2), { href: "/dashboard/patient", label: "My Appointments" }, ...navigation.slice(2)]
+    : navigation;
 
   function isActive(href: string) {
+    if (href === "/#how-it-works") return false;
     const route = href.split("#")[0];
     if (route === "/") return pathname === "/";
     return pathname === route || pathname.startsWith(`${route}/`);
@@ -37,7 +43,7 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Main navigation" className="hidden items-center gap-6 xl:flex">
-          {navigation.map((item) => {
+          {visibleNavigation.map((item) => {
             const active = isActive(item.href);
             return (
             <Link
@@ -70,7 +76,7 @@ export function SiteHeader() {
               aria-label="Mobile navigation"
               className="absolute right-0 top-12 flex w-64 flex-col gap-1 rounded-xl border bg-card p-2 text-card-foreground shadow-lg"
             >
-              {navigation.map((item) => {
+              {visibleNavigation.map((item) => {
                 const active = isActive(item.href);
                 return (
                 <Link

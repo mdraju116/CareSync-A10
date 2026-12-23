@@ -9,6 +9,7 @@ import { getApiData } from "@/lib/api-client";
 import type { AvailableSlot, DoctorProfile } from "@/types/directory";
 import { SavedDoctorButton } from "@/features/doctors/saved-doctor-button";
 import { formatDoctorName } from "@/lib/utils";
+import { SlotBookingButton } from "@/features/appointments/slot-booking-button";
 
 const objectIdPattern = /^[a-f\d]{24}$/i;
 
@@ -23,8 +24,6 @@ function formatDate(date: string): string {
 }
 
 function SlotCard({ slot, doctorId }: { slot: AvailableSlot; doctorId: string }) {
-  const next = new URLSearchParams({ next: `/doctors/${doctorId}?slotId=${slot._id}` });
-
   return (
     <Card className="h-full">
       <CardContent className="flex h-full flex-col p-5">
@@ -40,9 +39,7 @@ function SlotCard({ slot, doctorId }: { slot: AvailableSlot; doctorId: string })
           <Badge variant="secondary">{slot.mode}</Badge>
           <span className="text-sm font-semibold">BDT {slot.consultationFee.toLocaleString("en-BD")}</span>
         </div>
-        <Link className={`${buttonVariants({ className: "mt-5 w-full", variant: "default" })}`} href={`/login?${next.toString()}`}>
-          Sign in to book
-        </Link>
+        <SlotBookingButton doctorId={doctorId} slotId={slot._id} />
       </CardContent>
     </Card>
   );

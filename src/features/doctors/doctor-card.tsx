@@ -22,7 +22,7 @@ export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
           <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-secondary text-lg font-semibold text-secondary-foreground">
             {initials}
           </span>
-          <div className="flex flex-col items-end gap-2">
+          <div className="flex items-center gap-2">
             {doctor.isVerified && <Badge variant="success">Verified</Badge>}
             {doctor.rating.reviewCount > 0 && (
               <Badge variant="warning">
@@ -31,6 +31,7 @@ export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
                 <span className="ml-1 font-normal">({doctor.rating.reviewCount})</span>
               </Badge>
             )}
+            <SavedDoctorButton className="rounded-full" compact doctorId={doctor._id} />
           </div>
         </div>
         <h3 className="text-lg font-semibold">{formatDoctorName(doctor.user.name)}</h3>
@@ -40,11 +41,13 @@ export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
           <MapPin aria-hidden="true" className="size-4 text-primary" />
           {doctor.location.city}
         </p>
-        <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
-          <p className="text-sm text-muted-foreground">
-            Consultation <span className="block text-base font-semibold text-foreground">BDT {doctor.consultationFee.toLocaleString("en-BD")}</span>
-          </p>
-          <div className="flex flex-col items-end gap-2"><Link className={buttonVariants({ size: "sm", variant: "outline" })} href={`/doctors/${doctor._id}`}>View profile</Link><SavedDoctorButton doctorId={doctor._id} /></div>
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-muted/50 px-3 py-2.5">
+          <p className="text-sm text-muted-foreground">Consultation fee</p>
+          <p className="font-semibold text-foreground">BDT {doctor.consultationFee.toLocaleString("en-BD")}</p>
+        </div>
+        <div className="mt-auto grid grid-cols-2 gap-2 border-t pt-4">
+          <Link className={buttonVariants({ size: "sm", variant: "outline" })} href={`/doctors/${doctor._id}`}>View profile</Link>
+          <Link className={buttonVariants({ size: "sm" })} href={`/doctors/${doctor._id}#available-slots-heading`}>Book a slot</Link>
         </div>
       </CardContent>
     </Card>

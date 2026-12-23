@@ -33,13 +33,13 @@ export function PhoneNumberInput({ id, value, callingCode, onChange, onCallingCo
       <Input
         aria-describedby={describedBy}
         aria-invalid={invalid}
-        autoComplete="tel-national"
+        autoComplete="off"
         disabled={disabled}
         id={id}
         inputMode="tel"
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        type="tel"
+        type="text"
         value={value}
       />
     </div>

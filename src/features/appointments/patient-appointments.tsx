@@ -15,7 +15,7 @@ type DoctorSummary = {
   name?: string;
   specialty?: string;
   clinicName?: string;
-  location?: string;
+  location?: string | { city?: string; address?: string };
 };
 
 type PatientAppointment = {
@@ -52,12 +52,19 @@ function doctorName(doctor: PatientAppointment["doctor"]): string {
   return typeof doctor === "string" ? "Your specialist" : doctor.name || "Your specialist";
 }
 
+function doctorLocation(doctor: DoctorSummary): string | null {
+  if (!doctor.location) return null;
+  if (typeof doctor.location === "string") return doctor.location;
+  return [doctor.location.address, doctor.location.city].filter(Boolean).join(", ") || null;
+}
+
 function AppointmentCard({ appointment, onCancel, cancelling }: {
   appointment: PatientAppointment;
   onCancel: (appointment: PatientAppointment) => void;
   cancelling: boolean;
 }) {
   const doctor = appointment.doctor;
+  const location = typeof doctor === "string" ? null : doctorLocation(doctor);
   const canCancel = appointment.status === "Pending" || appointment.status === "Confirmed";
 
   return (
@@ -72,7 +79,7 @@ function AppointmentCard({ appointment, onCancel, cancelling }: {
       <div className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
         <p className="flex items-center gap-2"><CalendarDays aria-hidden="true" className="size-4 text-primary" />{appointment.date}</p>
         <p className="flex items-center gap-2"><Clock3 aria-hidden="true" className="size-4 text-primary" />{appointment.startTime}–{appointment.endTime}</p>
-        {typeof doctor !== "string" && doctor.location && <p className="flex items-center gap-2"><MapPin aria-hidden="true" className="size-4 text-primary" />{doctor.location}</p>}
+        {location && <p className="flex items-center gap-2"><MapPin aria-hidden="true" className="size-4 text-primary" />{location}</p>}
         <p>Consultation fee: ৳{appointment.consultationFee.toLocaleString()}</p>
       </div>
       {canCancel && <button type="button" disabled={cancelling} onClick={() => onCancel(appointment)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-4 text-destructive hover:text-destructive")}>
