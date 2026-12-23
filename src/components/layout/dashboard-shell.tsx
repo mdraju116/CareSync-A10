@@ -34,12 +34,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   const overviewHref = dashboardByRole[user.role];
   const navigation = [
-    { href: overviewHref, label: user.role === "Operator" ? "Dashboard" : "Overview", icon: LayoutDashboard },
+    { href: overviewHref, label: user.role === "Operator" || user.role === "Admin" ? "Dashboard" : "Overview", icon: LayoutDashboard },
     user.role === "Operator"
       ? { href: "/dashboard/operator/my-patient", label: "My Patients", icon: UsersRound }
       : user.role === "User"
         ? { href: "/dashboard/patient/appointments", label: "My Appointments", icon: ClipboardList }
-        : { href: "/doctors", label: "Find specialists", icon: Search },
+        : user.role === "Admin"
+          ? { href: "/dashboard/admin/users", label: "User Management", icon: UsersRound }
+          : { href: "/doctors", label: "Find specialists", icon: Search },
     ...(user.role === "Operator" ? [{ href: "/dashboard/operator/my-slots", label: "My Slots", icon: CalendarDays }] : []),
     { href: "/dashboard/profile", label: "Profile settings", icon: Settings },
   ];

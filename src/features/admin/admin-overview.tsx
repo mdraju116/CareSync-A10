@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requestAuth } from "@/lib/auth-client";
 
-type AdminAnalytics = { totalUsers: number; totalVerifiedDoctors: number; activeAppointments: number; totalRevenue: number; paidAppointments: number; monthlyAppointments: { month: string; appointments: number }[]; topSpecialties: { specialty: string; appointments: number }[] };
+type AdminAnalytics = { totalUsers: number; totalApprovedDoctors: number; activeAppointments: number; totalRevenue: number; paidAppointments: number; monthlyAppointments: { month: string; appointments: number }[]; topSpecialties: { specialty: string; appointments: number }[] };
 type DoctorApplication = { _id: string; user: { name: string; email: string; phone?: string } | string; specialty: string; qualifications: string[]; registrationNumber: string; consultationFee: number; location: { city: string; address: string }; clinicName?: string; status: "Pending" | "Approved" | "Rejected" | "Suspended"; isVerified: boolean; createdAt: string; department?: { name: string } };
 const statuses = ["Pending", "Approved", "Rejected", "Suspended"] as const;
 
@@ -44,7 +44,7 @@ export function AdminOverview() {
   }
 
   return <div className="space-y-6">
-    <div className="grid gap-3 sm:grid-cols-3">{[{ label: "Active users", value: analytics?.totalUsers, icon: Users }, { label: "Verified doctors", value: analytics?.totalVerifiedDoctors, icon: UserRoundCheck }, { label: "Active appointments", value: analytics?.activeAppointments, icon: ShieldCheck }].map(({ label, value, icon: Icon }) => <Card key={label}><CardContent className="p-5"><p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon aria-hidden="true" className="size-4 text-primary" />{label}</p><p className="mt-2 text-2xl font-semibold">{loading ? "—" : (value ?? 0).toLocaleString()}</p></CardContent></Card>)}</div>
+    <div className="grid gap-3 sm:grid-cols-3">{[{ label: "Active users", value: analytics?.totalUsers, icon: Users }, { label: "Approved doctors", value: analytics?.totalApprovedDoctors, icon: UserRoundCheck }, { label: "Active appointments", value: analytics?.activeAppointments, icon: ShieldCheck }].map(({ label, value, icon: Icon }) => <Card key={label}><CardContent className="p-5"><p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon aria-hidden="true" className="size-4 text-primary" />{label}</p><p className="mt-2 text-2xl font-semibold">{loading ? "—" : (value ?? 0).toLocaleString()}</p></CardContent></Card>)}</div>
     {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
     {notice && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-800 dark:text-emerald-200">{notice}</p>}
     <Card>

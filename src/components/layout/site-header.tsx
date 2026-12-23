@@ -24,6 +24,8 @@ export function SiteHeader() {
     ? [...navigation, { href: "/dashboard/patient", label: "My Dashboard" }]
     : user?.role === "Operator"
       ? [...navigation, { href: "/dashboard/operator", label: "My Dashboard" }]
+      : user?.role === "Admin"
+        ? [...navigation, { href: "/dashboard/admin", label: "Admin Dashboard" }]
     : navigation;
 
   function isActive(href: string) {

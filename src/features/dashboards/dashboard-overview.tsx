@@ -25,7 +25,7 @@ const dashboardCopy: Record<UserRole, { title: string; description: string; pane
     title: "Admin overview",
     description: "A home for platform operations and account review.",
     panelTitle: "Platform review",
-    panelDescription: "Doctor applications and platform activity will appear here as those tools are added.",
+    panelDescription: "Review doctor applications and platform activity from this dashboard.",
     icon: HeartPulse,
   },
 };
