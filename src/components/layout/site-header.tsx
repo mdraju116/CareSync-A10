@@ -27,7 +27,8 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-xl">
-      <div className="mx-auto flex h-18 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+      <div className="px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto flex h-18 w-full max-w-6xl items-center justify-between gap-4">
         <Link aria-label="CareSync home" className="flex shrink-0 items-center gap-2.5" href="/">
           <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
             <HeartPulse aria-hidden="true" className="size-5" />
@@ -86,6 +87,7 @@ export function SiteHeader() {
             </nav>
           </details>
         </div>
+      </div>
       </div>
     </header>
   );

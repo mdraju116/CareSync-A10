@@ -40,8 +40,8 @@ const careFeatures = [
 export function HomepageJourneySection() {
   return (
     <>
-      <section aria-labelledby="how-it-works-heading" className="px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
-        <div className="mx-auto w-full max-w-7xl">
+      <section aria-labelledby="how-it-works-heading" className="px-5 pt-16 pb-4 sm:px-8 lg:px-10 lg:pt-20">
+        <div className="mx-auto w-full max-w-6xl">
           <div className="mx-auto mb-10 max-w-2xl text-center">
             <p className="mb-2 text-sm font-semibold text-primary">Simple from the start</p>
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl" id="how-it-works-heading">
@@ -72,8 +72,23 @@ export function HomepageJourneySection() {
         </div>
       </section>
 
+      <section className="px-5 pt-0 pb-14 sm:px-8 lg:px-10">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 rounded-3xl border bg-card p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <div>
+            <p className="text-sm font-semibold text-primary">Your next step starts here</p>
+            <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">Explore care at your pace.</h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+              Browse specialist profiles and choose what you would like to learn more about.
+            </p>
+          </div>
+          <Link className={buttonVariants({ className: "w-fit gap-2", size: "lg" })} href="/doctors">
+            Find a specialist <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        </div>
+      </section>
+
       <section aria-labelledby="care-features-heading" className="bg-secondary/55 px-5 py-14 sm:px-8 lg:px-10">
-        <div className="mx-auto w-full max-w-7xl">
+        <div className="mx-auto w-full max-w-6xl">
           <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="mb-2 text-sm font-semibold text-primary">Care with more clarity</p>
@@ -96,20 +111,6 @@ export function HomepageJourneySection() {
         </div>
       </section>
 
-      <section className="px-5 py-14 sm:px-8 lg:px-10">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 rounded-3xl border bg-card p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-8">
-          <div>
-            <p className="text-sm font-semibold text-primary">Your next step starts here</p>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight sm:text-2xl">Explore care at your pace.</h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-              Browse specialist profiles and choose what you would like to learn more about.
-            </p>
-          </div>
-          <Link className={buttonVariants({ className: "w-fit gap-2", size: "lg" })} href="/doctors">
-            Find a specialist <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
-        </div>
-      </section>
     </>
   );
 }

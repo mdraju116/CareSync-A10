@@ -11,7 +11,7 @@ export async function DepartmentSection() {
 
   return (
     <section aria-labelledby="departments-heading" className="bg-muted/40 px-5 py-16 sm:px-8 lg:px-10">
-      <div className="mx-auto w-full max-w-7xl">
+      <div className="mx-auto w-full max-w-6xl">
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="mb-2 text-sm font-semibold text-primary">Care for every specialty</p>

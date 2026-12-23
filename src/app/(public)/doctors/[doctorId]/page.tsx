@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getApiData } from "@/lib/api-client";
 import type { AvailableSlot, DoctorProfile } from "@/types/directory";
 import { SavedDoctorButton } from "@/features/doctors/saved-doctor-button";
+import { formatDoctorName } from "@/lib/utils";
 
 const objectIdPattern = /^[a-f\d]{24}$/i;
 
@@ -104,7 +105,7 @@ export default async function DoctorDetailsPage({
                     </Badge>
                   )}
                 </div>
-                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl" id="doctor-name">Dr. {doctor.user.name}</h1>
+                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl" id="doctor-name">{formatDoctorName(doctor.user.name)}</h1>
                 <SavedDoctorButton className="mt-3" doctorId={doctor._id} />
                 <p className="mt-2 text-lg text-primary">{doctor.specialty}</p>
                 {doctor.department && <p className="mt-1 text-sm text-muted-foreground">{doctor.department.name}</p>}

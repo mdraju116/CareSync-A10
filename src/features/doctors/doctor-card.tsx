@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SavedDoctorButton } from "@/features/doctors/saved-doctor-button";
+import { formatDoctorName } from "@/lib/utils";
 import type { DoctorSummary } from "@/types/directory";
 
 export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
@@ -32,7 +33,7 @@ export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
             )}
           </div>
         </div>
-        <h3 className="text-lg font-semibold">Dr. {doctor.user.name}</h3>
+        <h3 className="text-lg font-semibold">{formatDoctorName(doctor.user.name)}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{doctor.specialty}</p>
         {doctor.department && <p className="mt-1 text-xs text-muted-foreground">{doctor.department.name}</p>}
         <p className="mt-4 flex items-center gap-1.5 text-sm text-muted-foreground">

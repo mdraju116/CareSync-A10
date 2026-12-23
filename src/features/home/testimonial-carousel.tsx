@@ -34,7 +34,7 @@ export function TestimonialCarousel() {
 
   return (
     <section aria-labelledby="patient-stories-heading" className="px-5 py-14 sm:px-8 lg:px-10 lg:py-20">
-      <div className="mx-auto grid w-full max-w-7xl gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+      <div className="mx-auto grid w-full max-w-6xl gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
         <div>
           <p className="mb-2 text-sm font-semibold text-primary">A closer look at the journey</p>
           <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl" id="patient-stories-heading">

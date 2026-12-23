@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requestAuth } from "@/lib/auth-client";
 import { downloadPaymentInvoice } from "@/lib/payment-invoice";
-import { cn } from "@/lib/utils";
+import { cn, formatDoctorName } from "@/lib/utils";
 
 type DoctorSummary = {
   _id: string;
@@ -64,7 +64,7 @@ function AppointmentCard({ appointment, onCancel, cancelling }: {
     <article className="rounded-xl border p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-semibold">Dr. {doctorName(doctor)}</h3>
+          <h3 className="font-semibold">{formatDoctorName(doctorName(doctor))}</h3>
           {typeof doctor !== "string" && <p className="mt-1 text-sm text-muted-foreground">{doctor.specialty || "Specialist"}</p>}
         </div>
         <Badge variant={statusVariant[appointment.status]}>{appointment.status}</Badge>

@@ -11,7 +11,8 @@ const footerLinks = [
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t bg-card">
-      <div className="mx-auto grid w-full max-w-7xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.3fr_1fr_0.7fr] lg:px-10">
+      <div className="px-5 py-12 sm:px-8 lg:px-12">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 md:grid-cols-[1.3fr_1fr_0.7fr]">
         <div className="space-y-4">
           <Link aria-label="CareSync home" className="inline-flex items-center gap-2 font-semibold" href="/">
             <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
@@ -53,10 +54,13 @@ export function SiteFooter() {
           </a>
         </div>
       </div>
+      </div>
       <div className="border-t">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-5 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
+        <div className="px-5 py-4 sm:px-8 lg:px-12">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} CareSync. All rights reserved.</span>
           <span>Care decisions belong in conversation with a licensed professional.</span>
+        </div>
         </div>
       </div>
     </footer>

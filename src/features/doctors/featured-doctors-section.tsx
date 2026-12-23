@@ -15,7 +15,8 @@ export async function FeaturedDoctorsSection() {
     : [];
 
   return (
-    <section aria-labelledby="featured-doctors-heading" className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:px-10">
+    <section aria-labelledby="featured-doctors-heading" className="px-5 py-16 sm:px-8 lg:px-12">
+      <div className="mx-auto w-full max-w-6xl">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mb-2 text-sm font-semibold text-primary">Verified specialists</p>
@@ -44,6 +45,7 @@ export async function FeaturedDoctorsSection() {
           {featuredDoctors.map((doctor) => <DoctorCard doctor={doctor} key={doctor._id} />)}
         </div>
       )}
+      </div>
     </section>
   );
 }

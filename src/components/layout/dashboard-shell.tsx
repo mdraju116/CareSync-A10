@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { HeartPulse, LayoutDashboard, LogOut, Menu, Search, Settings, X } from "lucide-react";
+import { HeartPulse, LayoutDashboard, LogOut, Menu, Search, Settings, UserRound, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth-provider";
@@ -77,8 +78,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const initials = user.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-muted/30">
       <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
@@ -102,7 +101,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 CareSync
               </Link>
               <div className="flex items-center gap-3 border-y py-4">
-                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">{initials}</span>
+                <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 text-primary">
+                  {user.avatarUrl ? <Image alt="" className="object-cover" fill sizes="40px" src={user.avatarUrl} unoptimized /> : <UserRound aria-hidden="true" className="size-5" />}
+                </span>
                 <span className="min-w-0"><span className="block truncate text-sm font-semibold">{user.name}</span><span className="block truncate text-xs text-muted-foreground">{user.email}</span></span>
               </div>
               <div><Badge variant="secondary">{roleLabels[user.role]}</Badge></div>
@@ -112,9 +113,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </aside>
 
           <main className="min-w-0">
-            <header className="mb-6 hidden items-center justify-between gap-4 lg:flex">
-              <div><p className="text-sm text-muted-foreground">{roleLabels[user.role]} workspace</p><h1 className="mt-1 text-2xl font-semibold tracking-tight">Welcome, {user.name}</h1></div>
-              <Badge variant="secondary">{roleLabels[user.role]}</Badge>
+            <header className="mb-6 hidden lg:block">
+              <p className="text-sm text-muted-foreground">{roleLabels[user.role]} workspace</p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight">Welcome, {user.name}</h1>
             </header>
             {children}
           </main>
