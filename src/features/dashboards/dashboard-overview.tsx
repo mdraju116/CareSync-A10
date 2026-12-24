@@ -49,6 +49,18 @@ export function DashboardOverview({ role }: { role: UserRole }) {
     );
   }
 
+  if (role === "Admin") {
+    return (
+      <div>
+        <header className="mb-6 lg:hidden">
+          <p className="text-sm text-muted-foreground">CareSync dashboard</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{copy.title}</h1>
+        </header>
+        <p className="mb-6 text-sm leading-6 text-muted-foreground">{copy.description}</p>
+      </div>
+    );
+  }
+
   return (
     <div>
       <header className="mb-6 lg:hidden">

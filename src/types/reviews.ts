@@ -9,6 +9,11 @@ export type PublicReview = {
 
 export type PublicReviewList = {
   reviews: PublicReview[];
+  summary: {
+    completedConsultations: number;
+    satisfactionRate: number;
+    reviewCount: number;
+  };
   pagination: {
     page: number;
     limit: number;

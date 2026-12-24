@@ -8,6 +8,7 @@ export async function PatientReviewsSection() {
   return (
     <TestimonialCarousel
       error={result.success ? undefined : result.message}
+      metrics={result.success ? result.data.summary : undefined}
       reviews={result.success ? result.data.reviews : []}
     />
   );

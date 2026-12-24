@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { LoaderCircle, RefreshCw, ShieldCheck, Users, UserRoundCheck } from "lucide-react";
+import { HeartPulse, LoaderCircle, RefreshCw, ShieldCheck, Users, UserRoundCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,9 +44,18 @@ export function AdminOverview() {
   }
 
   return <div className="space-y-6">
-    <div className="grid gap-3 sm:grid-cols-3">{[{ label: "Active users", value: analytics?.totalUsers, icon: Users }, { label: "Approved doctors", value: analytics?.totalApprovedDoctors, icon: UserRoundCheck }, { label: "Active appointments", value: analytics?.activeAppointments, icon: ShieldCheck }].map(({ label, value, icon: Icon }) => <Card key={label}><CardContent className="p-5"><p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon aria-hidden="true" className="size-4 text-primary" />{label}</p><p className="mt-2 text-2xl font-semibold">{loading ? "—" : (value ?? 0).toLocaleString()}</p></CardContent></Card>)}</div>
     {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
     {notice && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-800 dark:text-emerald-200">{notice}</p>}
+    <Card>
+      <CardHeader>
+        <span className="mb-2 grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><HeartPulse aria-hidden="true" className="size-5" /></span>
+        <CardTitle>Platform review</CardTitle>
+        <CardDescription>Review doctor applications and platform activity from this dashboard.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="grid gap-3 sm:grid-cols-3">{[{ label: "Active users", value: analytics?.totalUsers, icon: Users }, { label: "Approved doctors", value: analytics?.totalApprovedDoctors, icon: UserRoundCheck }, { label: "Active appointments", value: analytics?.activeAppointments, icon: ShieldCheck }].map(({ label, value, icon: Icon }) => <div className="rounded-xl border bg-background p-4" key={label}><p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon aria-hidden="true" className="size-4 text-primary" />{label}</p><p className="mt-2 text-2xl font-semibold">{loading ? "—" : (value ?? 0).toLocaleString()}</p></div>)}</div>
+      </CardContent>
+    </Card>
     <Card>
       <CardHeader><div className="flex flex-wrap items-end justify-between gap-3"><div><CardTitle>Doctor applications</CardTitle><CardDescription>Review credentials and manage approval and verification status.</CardDescription></div><label className="grid gap-1 text-xs font-medium text-muted-foreground">Application status<select value={filter} onChange={(event) => setFilter(event.target.value as (typeof statuses)[number])} className="h-9 rounded-lg border border-input bg-background px-3 text-sm text-foreground">{statuses.map((status) => <option key={status}>{status}</option>)}</select></label></div></CardHeader>
       <CardContent>{loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading applications…</p> : applications.length ? <div className="space-y-3">{applications.map((doctor) => { const user = typeof doctor.user === "string" ? null : doctor.user; const busy = busyId === doctor._id; return <article key={doctor._id} className="rounded-xl border p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{user?.name || "Doctor applicant"}</h3><p className="mt-1 text-sm text-muted-foreground">{user?.email || ""}{user?.phone ? ` · ${user.phone}` : ""}</p></div><Badge variant={doctor.status === "Approved" ? "success" : doctor.status === "Pending" ? "warning" : "outline"}>{doctor.status}</Badge></div>

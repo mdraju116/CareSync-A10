@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Script from "next/script";
-import { ArrowRight, Eye, EyeOff, HeartPulse, LoaderCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, HeartPulse, ImagePlus, LoaderCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { loginAccount, loginWithGoogle, logoutAccount, registerAccount } from "@/lib/auth-client";
+import { loginAccount, loginWithGoogle, logoutAccount, registerAccount, requestAuth } from "@/lib/auth-client";
 import { getApiData } from "@/lib/api-client";
 import { internationalPhoneValue, phoneCountries, phoneNumberError } from "@/lib/phone-validation";
 import type { DepartmentSummary } from "@/types/directory";
@@ -108,6 +109,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [role, setRole] = useState<RegistrationRole>("User");
   const [phoneCallingCode, setPhoneCallingCode] = useState(phoneCountries[0].callingCode);
   const [fields, setFields] = useState<FormFields>(emptyFields);
+  const [avatarImage, setAvatarImage] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [notice, setNotice] = useState("");
   const [noticeType, setNoticeType] = useState<"error" | "success">("error");
@@ -191,6 +193,22 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     setErrors((current) => ({ ...current, [field]: undefined }));
     setNotice("");
     setNoticeType("error");
+  }
+
+  function selectAvatar(file?: File) {
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      showToast("Choose an image smaller than 4 MB.", "error");
+      return;
+    }
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      showToast("Choose a PNG, JPEG or WebP image.", "error");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setAvatarImage(typeof reader.result === "string" ? reader.result : "");
+    reader.onerror = () => showToast("The selected image could not be read.", "error");
+    reader.readAsDataURL(file);
   }
 
   function updateQualificationValues(selected: string[], other: string) {
@@ -301,6 +319,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     }
 
     if (!isLogin) {
+      let avatarUploadFailed = false;
+      if (avatarImage) {
+        const avatarResult = await requestAuth<{ user: { avatarUrl?: string }; avatarUrl: string }>("users/me/avatar", {
+          method: "POST",
+          body: JSON.stringify({ image: avatarImage }),
+        }, true, 35_000);
+        avatarUploadFailed = !avatarResult.success;
+      }
       const logoutResult = await logoutAccount();
       setPending(false);
       if (!logoutResult.success) {
@@ -308,7 +334,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         showToast("Your account was created, but sign-in could not finish. Please try signing in.", "error");
         return;
       }
-      showToast("Account created successfully. Please sign in.");
+      showToast(avatarUploadFailed
+        ? "Account created. The photo could not be uploaded; you can add it from profile settings after signing in."
+        : "Account created successfully. Please sign in.", avatarUploadFailed ? "error" : "success");
       router.replace("/login");
       return;
     }
@@ -405,6 +433,18 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                 </div>
               </fieldset>
             )}
+
+            {!isLogin && <FormField id="account-avatar" label="Profile photo (optional)">
+              <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3">
+                <div className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full border bg-muted text-muted-foreground">
+                  {avatarImage ? <Image alt="Selected profile photo preview" className="object-cover" fill sizes="40px" src={avatarImage} unoptimized /> : <ImagePlus aria-hidden="true" className="size-4" />}
+                </div>
+                <div className="min-w-0">
+                  <Input accept="image/png,image/jpeg,image/webp" className="h-9 w-full py-1 text-sm" disabled={pending} id="account-avatar" onChange={(event) => selectAvatar(event.target.files?.[0])} type="file" />
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">PNG, JPEG or WebP · up to 4 MB</p>
+                </div>
+              </div>
+            </FormField>}
 
             {!isLogin && renderInput("name", "account-name", "Full name", { autoComplete: "name", maxLength: 100, placeholder: "Your name", required: true })}
             {renderInput("email", "account-email", "Email address", { autoComplete: "email", maxLength: 254, placeholder: "you@example.com", required: true, type: "email" })}
