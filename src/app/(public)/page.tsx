@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { DepartmentSection } from "@/features/departments/department-section";
 import { FeaturedDoctorsSection } from "@/features/doctors/featured-doctors-section";
 import { HomepageJourneySection } from "@/features/home/homepage-journey-section";
-import { TestimonialCarousel } from "@/features/home/testimonial-carousel";
+import { PatientReviewsSection } from "@/features/home/patient-reviews-section";
 
 export default function Home() {
   return (
@@ -99,7 +99,7 @@ export default function Home() {
       <FeaturedDoctorsSection />
       <DepartmentSection />
       <HomepageJourneySection />
-      <TestimonialCarousel />
+      <PatientReviewsSection />
     </>
   );
 }

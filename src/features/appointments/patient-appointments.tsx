@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Clock3, LoaderCircle, MapPin, RefreshCw } from "lucide-react";
+import { CalendarDays, Clock3, LoaderCircle, MapPin, RefreshCw, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { requestAuth } from "@/lib/auth-client";
 import { cn, formatDoctorName } from "@/lib/utils";
+import type { PatientReviewSummary } from "@/types/reviews";
 
 type DoctorSummary = { _id: string; name?: string; user?: { name?: string } | string; department?: { name?: string } | string | null; clinicName?: string; location?: string | { city?: string; address?: string } };
-type PatientAppointment = { _id: string; doctor: DoctorSummary | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; consultationFee: number; status: "Pending" | "Confirmed" | "In-Progress" | "Completed" | "Cancelled" };
+type PatientAppointment = { _id: string; doctor: DoctorSummary | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; consultationFee: number; status: "Pending" | "Confirmed" | "In-Progress" | "Completed" | "Cancelled"; rescheduledAt?: string };
 
 const statusVariant = { Pending: "warning", Confirmed: "success", "In-Progress": "default", Completed: "secondary", Cancelled: "outline" } as const;
 
@@ -26,33 +28,46 @@ function doctorLocation(doctor: DoctorSummary): string | null {
   return [doctor.location.address, doctor.location.city].filter(Boolean).join(", ") || null;
 }
 
-function AppointmentCard({ appointment }: { appointment: PatientAppointment }) {
+function AppointmentCard({ appointment, onCancel, cancelling, onReview, reviewed }: { appointment: PatientAppointment; onCancel: (appointment: PatientAppointment) => void; cancelling: boolean; onReview: (appointment: PatientAppointment) => void; reviewed: boolean }) {
   const doctor = appointment.doctor;
   const location = typeof doctor === "string" ? null : doctorLocation(doctor);
   const department = typeof doctor === "string" || !doctor.department || typeof doctor.department === "string" ? null : doctor.department.name;
   const mode = appointment.slot && typeof appointment.slot !== "string" ? appointment.slot.mode : null;
   return <article className="rounded-xl border p-4 sm:p-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{formatDoctorName(doctorName(doctor))}</h3>{department && <p className="mt-1 text-sm text-muted-foreground">{department}</p>}</div><div className="flex flex-wrap items-center gap-2">{mode && <Badge variant={mode === "Online" ? "secondary" : "outline"}>{mode === "Online" ? "Online" : "In-person"}</Badge>}<Badge variant={statusVariant[appointment.status]}>{appointment.status}</Badge></div></div>
-    <div className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2"><p className="flex items-center gap-2"><CalendarDays aria-hidden="true" className="size-4 text-primary" />{appointment.date}</p><p className="flex items-center gap-2"><Clock3 aria-hidden="true" className="size-4 text-primary" />{appointment.startTime}–{appointment.endTime}</p>{location && <p className="flex items-center gap-2"><MapPin aria-hidden="true" className="size-4 text-primary" />{location}</p>}<p>Consultation fee: ৳{appointment.consultationFee.toLocaleString()}</p></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{formatDoctorName(doctorName(doctor))}</h3>{department && <p className="mt-1 text-sm text-muted-foreground">{department}</p>}</div><div className="flex flex-wrap items-center gap-2">{mode && <Badge variant={mode === "Online" ? "secondary" : "outline"}>{mode === "Online" ? "Online" : "In-person"}</Badge>}<Badge variant={statusVariant[appointment.status]}>{appointment.status}</Badge>{(appointment.status === "Pending" || appointment.status === "Confirmed") && <Button size="sm" variant="destructive" disabled={cancelling} onClick={() => onCancel(appointment)}>Cancel</Button>}{appointment.status === "Completed" && (reviewed ? <Badge variant="secondary">Reviewed</Badge> : <Button size="sm" variant="outline" onClick={() => onReview(appointment)}><Star aria-hidden="true" className="size-4" />Add review</Button>)}</div></div>
+    <div className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2"><p className="flex flex-wrap items-center gap-2"><CalendarDays aria-hidden="true" className="size-4 text-primary" />{appointment.date}{appointment.rescheduledAt && <span className="font-semibold text-red-600 dark:text-red-400">Rescheduled by doctor</span>}</p><p className="flex items-center gap-2"><Clock3 aria-hidden="true" className="size-4 text-primary" />{appointment.startTime}–{appointment.endTime}</p>{location && <p className="flex items-center gap-2"><MapPin aria-hidden="true" className="size-4 text-primary" />{location}</p>}<p>Consultation fee: ৳{appointment.consultationFee.toLocaleString()}</p></div>
   </article>;
 }
 
 export function PatientAppointments() {
   const [upcoming, setUpcoming] = useState<PatientAppointment[]>([]);
   const [completed, setCompleted] = useState<PatientAppointment[]>([]);
+  const [cancelled, setCancelled] = useState<PatientAppointment[]>([]);
+  const [reviewedAppointmentIds, setReviewedAppointmentIds] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<PatientAppointment | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<PatientAppointment | null>(null);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   const loadAppointments = useCallback(async () => {
-    const [upcomingResult, completedResult] = await Promise.all([
+    const [upcomingResult, completedResult, cancelledResult, myReviewsResult] = await Promise.all([
       requestAuth<PatientAppointment[]>("appointments/my/upcoming", { method: "GET" }),
       requestAuth<PatientAppointment[]>("appointments/my/completed", { method: "GET" }),
+      requestAuth<PatientAppointment[]>("appointments/my/cancelled", { method: "GET" }),
+      requestAuth<PatientReviewSummary[]>("reviews/my", { method: "GET" }),
     ]);
-    if (!upcomingResult.success || !completedResult.success) {
-      setError(!upcomingResult.success ? upcomingResult.message : !completedResult.success ? completedResult.message : "Your appointments could not be loaded.");
+    if (!upcomingResult.success || !completedResult.success || !cancelledResult.success || !myReviewsResult.success) {
+      setError(!upcomingResult.success ? upcomingResult.message : !completedResult.success ? completedResult.message : !cancelledResult.success ? cancelledResult.message : !myReviewsResult.success ? myReviewsResult.message : "Your appointments could not be loaded.");
     } else {
       setUpcoming(upcomingResult.data);
       setCompleted(completedResult.data);
+      setCancelled(cancelledResult.data);
+      setReviewedAppointmentIds(new Set(myReviewsResult.data.map((review) => review.appointment)));
       setError(null);
     }
     setLoading(false);
@@ -63,14 +78,80 @@ export function PatientAppointments() {
     return () => window.clearTimeout(timer);
   }, [loadAppointments]);
 
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  async function cancelAppointment() {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    const result = await requestAuth<unknown>(`appointments/${cancelTarget._id}/cancel`, { method: "PATCH" });
+    if (result.success) {
+      setCancelTarget(null);
+      setToast({ message: "Appointment cancelled.", type: "success" });
+      await loadAppointments();
+    } else {
+      setToast({ message: result.message, type: "error" });
+    }
+    setCancelling(false);
+  }
+
+  function openReview(appointment: PatientAppointment) {
+    setReviewTarget(appointment);
+    setReviewRating(0);
+    setReviewComment("");
+  }
+
+  async function submitReview() {
+    if (!reviewTarget || reviewRating < 1) return;
+    setSubmittingReview(true);
+    const result = await requestAuth<unknown>("reviews", {
+      method: "POST",
+      body: JSON.stringify({ appointmentId: reviewTarget._id, rating: reviewRating, ...(reviewComment.trim() ? { comment: reviewComment.trim() } : {}) }),
+    });
+    if (result.success) {
+      setReviewedAppointmentIds((current) => new Set(current).add(reviewTarget._id));
+      setReviewTarget(null);
+      setToast({ message: "Review submitted. Thank you for sharing your experience.", type: "success" });
+    } else {
+      setToast({ message: result.message, type: "error" });
+    }
+    setSubmittingReview(false);
+  }
+
   return <div className="space-y-6">
+    {toast && <div role={toast.type === "error" ? "alert" : "status"} aria-live={toast.type === "error" ? "assertive" : "polite"} className={cn("fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border bg-card px-4 py-3 text-sm font-medium text-foreground shadow-lg", toast.type === "error" ? "border-destructive/40" : "border-emerald-500/30")}>{toast.message}</div>}
     <Card><CardHeader><CardTitle>Upcoming appointments</CardTitle><CardDescription>Your scheduled visits and their current status.</CardDescription></CardHeader><CardContent>
-      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading your appointments…</p> : upcoming.length ? <div className="space-y-3">{upcoming.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} />)}</div> : <div className="rounded-xl border border-dashed p-6 text-center"><p className="font-medium">No upcoming appointments</p><p className="mt-1 text-sm text-muted-foreground">Book a visit with a specialist to see it here.</p><Link href="/doctors" className={buttonVariants({ variant: "outline", className: "mt-4" })}>Find a specialist</Link></div>}
+      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading your appointments…</p> : upcoming.length ? <div className="space-y-3">{upcoming.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={setCancelTarget} cancelling={cancelling && cancelTarget?._id === appointment._id} onReview={openReview} reviewed={reviewedAppointmentIds.has(appointment._id)} />)}</div> : <div className="rounded-xl border border-dashed p-6 text-center"><p className="font-medium">No upcoming appointments</p><p className="mt-1 text-sm text-muted-foreground">Book a visit with a specialist to see it here.</p><Link href="/doctors" className={buttonVariants({ variant: "outline", className: "mt-4" })}>Find a specialist</Link></div>}
     </CardContent></Card>
     {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
     <Card><CardHeader><CardTitle>Completed appointments</CardTitle><CardDescription>Your previous completed consultations.</CardDescription></CardHeader><CardContent>
-      {loading ? <p className="text-sm text-muted-foreground">Loading visit history…</p> : completed.length ? <div className="space-y-3">{completed.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} />)}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Completed visits will appear here.</p>}
+      {loading ? <p className="text-sm text-muted-foreground">Loading visit history…</p> : completed.length ? <div className="space-y-3">{completed.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={setCancelTarget} cancelling={false} onReview={openReview} reviewed={reviewedAppointmentIds.has(appointment._id)} />)}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Completed visits will appear here.</p>}
       {!loading && error && <button type="button" onClick={() => void loadAppointments()} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mt-3")}><RefreshCw aria-hidden="true" className="mr-2 size-4" />Try again</button>}
     </CardContent></Card>
+    <Card><CardHeader><CardTitle>Cancelled appointments</CardTitle><CardDescription>Visits you have cancelled.</CardDescription></CardHeader><CardContent>
+      {loading ? <p className="text-sm text-muted-foreground">Loading cancellation history…</p> : cancelled.length ? <div className="space-y-3">{cancelled.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={setCancelTarget} cancelling={false} onReview={openReview} reviewed={reviewedAppointmentIds.has(appointment._id)} />)}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Cancelled appointments will appear here.</p>}
+    </CardContent></Card>
+    <Dialog open={Boolean(cancelTarget)} onOpenChange={(open) => { if (!open && !cancelling) setCancelTarget(null); }}>
+      <DialogContent>
+        <DialogTitle>Cancel appointment?</DialogTitle>
+        <DialogDescription>This will cancel the visit and release its slot. Any completed payment remains recorded as paid; this action does not issue a refund.</DialogDescription>
+        <div className="mt-5 flex justify-end gap-2"><Button variant="outline" disabled={cancelling} onClick={() => setCancelTarget(null)}>Keep appointment</Button><Button variant="destructive" disabled={cancelling} onClick={() => void cancelAppointment()}>{cancelling ? "Cancelling…" : "Cancel appointment"}</Button></div>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={Boolean(reviewTarget)} onOpenChange={(open) => { if (!open && !submittingReview) setReviewTarget(null); }}>
+      <DialogContent>
+        <DialogTitle>Review your appointment</DialogTitle>
+        <DialogDescription>Rate your completed visit with {reviewTarget ? formatDoctorName(doctorName(reviewTarget.doctor)) : "your specialist"}. You can add an optional comment.</DialogDescription>
+        <div aria-label="Appointment rating" className="mt-5 flex gap-2" role="group">
+          {[1, 2, 3, 4, 5].map((rating) => <button key={rating} type="button" aria-label={`${rating} star${rating === 1 ? "" : "s"}`} aria-pressed={reviewRating === rating} onClick={() => setReviewRating(rating)} className="rounded-md p-1 text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Star aria-hidden="true" className={cn("size-8", rating <= reviewRating ? "fill-current" : "fill-transparent")} /></button>)}
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">{reviewRating ? `${reviewRating} out of 5 stars` : "Choose a rating from 1 to 5 stars."}</p>
+        <label className="mt-4 grid gap-1.5 text-sm font-medium">Comment (optional)<textarea value={reviewComment} maxLength={2000} onChange={(event) => setReviewComment(event.target.value)} className="min-h-28 rounded-lg border border-input bg-background p-3 text-sm" placeholder="Share what you thought about your visit." /></label>
+        <div className="mt-5 flex justify-end gap-2"><Button variant="outline" disabled={submittingReview} onClick={() => setReviewTarget(null)}>Close</Button><Button disabled={submittingReview || reviewRating < 1} onClick={() => void submitReview()}>{submittingReview ? "Submitting…" : "Submit review"}</Button></div>
+      </DialogContent>
+    </Dialog>
   </div>;
 }

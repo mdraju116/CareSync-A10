@@ -4,7 +4,7 @@ export type DoctorSummary = {
   specialty: string;
   consultationFee: number;
   location: { city: string; address: string };
-  department?: { name: string; slug: string } | null;
+  department?: { name: string; slug: string; description?: string } | null;
   user: { name: string; avatarUrl?: string };
   rating: { averageRating: number; reviewCount: number };
 };

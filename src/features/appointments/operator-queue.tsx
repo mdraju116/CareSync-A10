@@ -9,9 +9,10 @@ import { Input } from "@/components/ui/input";
 import { requestAuth } from "@/lib/auth-client";
 
 type Patient = { _id: string; name?: string; email?: string; phone?: string };
-type QueueItem = { _id: string; patient: Patient | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; status: "Pending" | "Confirmed" | "In-Progress" | "Completed"; attendance: "NotMarked" | "Attended" | "NoShow"; consultationNotes?: string; attachments?: { fileName: string; url: string; contentType: string; sizeBytes: number }[] };
+type QueueItem = { _id: string; patient: Patient | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; status: "Pending" | "Confirmed" | "In-Progress" | "Completed"; attendance: "NotMarked" | "Attended" | "NoShow"; rescheduledAt?: string; consultationNotes?: string; attachments?: { fileName: string; url: string; contentType: string; sizeBytes: number }[] };
 type RescheduleSlot = { _id: string; date: string; startTime: string; endTime: string; consultationFee: number; mode: "Online" | "In-Person"; isBooked: boolean };
 type PrescriptionForm = { diagnosis: string; name: string; dosage: string; frequency: string; duration: string; instructions: string; notes: string };
+const rescheduledAppointmentsStorageKey = "caresync-rescheduled-appointments";
 
 export function OperatorQueue() {
   const [queue, setQueue] = useState<QueueItem[]>([]);
@@ -23,8 +24,10 @@ export function OperatorQueue() {
   const [prescription, setPrescription] = useState<PrescriptionForm>({ diagnosis: "", name: "", dosage: "", frequency: "", duration: "", instructions: "", notes: "" });
   const [rescheduleSlots, setRescheduleSlots] = useState<RescheduleSlot[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState("");
+  const [rescheduledIds, setRescheduledIds] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const upcoming = queue.filter((item) => item.status !== "Completed");
   const completed = queue.filter((item) => item.status === "Completed");
 
@@ -39,11 +42,70 @@ export function OperatorQueue() {
     return () => window.clearTimeout(timer);
   }, [loadQueue]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const storedIds: unknown = JSON.parse(window.localStorage.getItem(rescheduledAppointmentsStorageKey) || "[]");
+        if (Array.isArray(storedIds)) {
+          setRescheduledIds(new Set(storedIds.filter((id): id is string => typeof id === "string")));
+        }
+      } catch {
+        // Ignore unavailable or invalid browser storage; the queue still works without the marker.
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
   async function mutate(item: QueueItem, path: string, body: unknown, successMessage: string, refresh = true) {
     setBusyId(item._id); setError(null); setNotice(null);
     const result = await requestAuth<unknown>(`appointments/${item._id}/${path}`, { method: "PATCH", body: JSON.stringify(body) });
     if (result.success) { setNotice(successMessage); if (refresh) await loadQueue(); }
     else setError(result.message);
+    setBusyId(null);
+  }
+
+  async function markAttendedAndComplete(item: QueueItem) {
+    setBusyId(item._id); setError(null); setNotice(null);
+    const attendanceResult = await requestAuth<unknown>(`appointments/${item._id}/attendance`, {
+      method: "PATCH",
+      body: JSON.stringify({ attendance: "Attended" }),
+    });
+    if (!attendanceResult.success) {
+      setError(attendanceResult.message);
+      setBusyId(null);
+      return;
+    }
+
+    const startResult = await requestAuth<unknown>(`appointments/${item._id}/progress`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "In-Progress" }),
+    });
+    if (!startResult.success) {
+      setError(startResult.message);
+      await loadQueue();
+      setBusyId(null);
+      return;
+    }
+
+    const completeResult = await requestAuth<unknown>(`appointments/${item._id}/progress`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "Completed" }),
+    });
+    if (!completeResult.success) {
+      setError(completeResult.message);
+      await loadQueue();
+      setBusyId(null);
+      return;
+    }
+
+    setNotice("Attendance marked and appointment completed.");
+    await loadQueue();
     setBusyId(null);
   }
 
@@ -59,9 +121,13 @@ export function OperatorQueue() {
     if (!result.success) {
       setError(result.message);
     } else {
-      const availableSlots = result.data.filter((slot) => !slot.isBooked);
+      const currentMode = item.slot && typeof item.slot !== "string" ? item.slot.mode : null;
+      if (!currentMode) {
+        setError("The appointment visit mode could not be determined. Refresh the queue and try again.");
+      }
+      const availableSlots = currentMode ? result.data.filter((slot) => !slot.isBooked && slot.mode === currentMode) : [];
       if (!availableSlots.length) {
-        setError("Add an available slot before rescheduling this appointment.");
+        if (currentMode) setToast(`No ${currentMode} slot available. Please add a ${currentMode} slot first.`);
       } else {
         setRescheduleSlots(availableSlots);
         setSelectedSlotId(availableSlots[0]._id);
@@ -80,6 +146,14 @@ export function OperatorQueue() {
       body: JSON.stringify({ slotId: selectedSlotId }),
     });
     if (result.success) {
+      setRescheduledIds((current) => new Set(current).add(item._id));
+      try {
+        const storedIds: unknown = JSON.parse(window.localStorage.getItem(rescheduledAppointmentsStorageKey) || "[]");
+        const currentIds = Array.isArray(storedIds) ? storedIds.filter((id): id is string => typeof id === "string") : [];
+        window.localStorage.setItem(rescheduledAppointmentsStorageKey, JSON.stringify([...new Set([...currentIds, item._id])]));
+      } catch {
+        // The in-memory marker still works when browser storage is unavailable.
+      }
       setNotice("Appointment rescheduled. The existing appointment and payment remain in place.");
       setActivePanel(null);
       await loadQueue();
@@ -107,7 +181,7 @@ export function OperatorQueue() {
     setBusyId(null);
   }
 
-  return <div className="space-y-6"><Card>
+  return <div className="space-y-6">{toast && <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-amber-500/30 bg-card px-4 py-3 text-sm font-medium text-foreground shadow-lg">{toast}</div>}<Card>
     <CardHeader><CardTitle>Upcoming appointments</CardTitle><CardDescription>Manage scheduled visits, attendance and consultation records.</CardDescription></CardHeader>
     <CardContent>
       {error && <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
@@ -121,13 +195,13 @@ export function OperatorQueue() {
         const panel = activePanel?.startsWith(`${item._id}:`) ? activePanel.split(":")[1] : null;
         return <article key={item._id} className="rounded-xl border p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{patient?.name || "Patient"}</h3><p className="mt-1 text-sm text-muted-foreground">{patient?.email || ""}{patient?.phone ? ` · ${patient.phone}` : ""}</p></div><div className="flex flex-wrap items-center gap-2">{mode && <Badge variant={isOnline ? "secondary" : "outline"}>{isOnline ? "Online" : "In-person"}</Badge>}<Badge variant={item.status === "In-Progress" ? "default" : item.status === "Confirmed" ? "success" : "warning"}>{item.status}</Badge></div></div>
-          <p className="mt-3 text-sm">{item.date} · {item.startTime}–{item.endTime}</p>
+          <p className="mt-3 text-sm">{item.date} · {item.startTime}–{item.endTime}{(item.rescheduledAt || rescheduledIds.has(item._id)) && <span className="ml-2 font-semibold text-red-600 dark:text-red-400">Rescheduled</span>}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {item.status === "Pending" && <p className="w-full text-xs text-muted-foreground">Awaiting verified patient payment. This visit is not confirmed yet.</p>}
-            {item.status === "Confirmed" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void openReschedule(item)}><CalendarClock className="size-4" />Reschedule</Button>}
+            {isInPerson && item.status === "Confirmed" && <Button size="sm" variant={item.attendance === "Attended" ? "secondary" : "default"} disabled={busy} onClick={() => void markAttendedAndComplete(item)}>Mark as Attended</Button>}
             {isOnline && item.status === "Confirmed" && <Button size="sm" disabled={busy} onClick={() => void mutate(item, "progress", { status: "In-Progress" }, "Online consultation started.")}>Start online consultation</Button>}
+            {item.status === "Confirmed" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void openReschedule(item)}><CalendarClock className="size-4" />Reschedule</Button>}
             {item.status === "In-Progress" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void mutate(item, "progress", { status: "Completed" }, "Appointment marked complete.")}>Complete visit</Button>}
-            {isInPerson && item.status === "Confirmed" && <Button size="sm" variant={item.attendance === "Attended" ? "secondary" : "outline"} disabled={busy} onClick={() => void mutate(item, "attendance", { attendance: "Attended" }, "Attendance marked attended.", false)}>Mark as Attended</Button>}
             <Button size="sm" variant="ghost" disabled={item.status !== "In-Progress"} onClick={() => openPanel(item, "consultation")}><FileText className="size-4" />Consultation notes</Button>
             <Button size="sm" variant="ghost" disabled={item.status !== "In-Progress"} onClick={() => openPanel(item, "prescription")}><Stethoscope className="size-4" />Prescription</Button>
           </div>

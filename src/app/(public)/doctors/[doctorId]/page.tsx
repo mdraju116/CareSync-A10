@@ -105,7 +105,7 @@ export default async function DoctorDetailsPage({
                 <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl" id="doctor-name">{formatDoctorName(doctor.user.name)}</h1>
                 <SavedDoctorButton className="mt-3" doctorId={doctor._id} />
                 <p className="mt-2 text-lg text-primary">{doctor.specialty}</p>
-                {doctor.department && <p className="mt-1 text-sm text-muted-foreground">{doctor.department.name}</p>}
+                {doctor.department?.description && <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{doctor.department.description}</p>}
                 <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
                   <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
                   <span>{doctor.location.address}, {doctor.location.city}</span>
