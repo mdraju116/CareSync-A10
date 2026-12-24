@@ -114,7 +114,7 @@ export function PatientAppointments() {
     if (result.success) {
       setReviewedAppointmentIds((current) => new Set(current).add(reviewTarget._id));
       setReviewTarget(null);
-      setToast({ message: "Review submitted. Thank you for sharing your experience.", type: "success" });
+      setToast({ message: "Thanks for reviewing. This will show after admin approval.", type: "success" });
     } else {
       setToast({ message: result.message, type: "error" });
     }

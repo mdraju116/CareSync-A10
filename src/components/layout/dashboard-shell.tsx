@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarDays, CircleDollarSign, ClipboardList, HeartPulse, LayoutDashboard, LogOut, Menu, Search, Settings, UserRound, UsersRound, X } from "lucide-react";
+import { CalendarDays, CircleDollarSign, ClipboardList, HeartPulse, LayoutDashboard, LifeBuoy, LogOut, Menu, Search, Settings, Star, UserRound, UsersRound, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth-provider";
@@ -43,6 +43,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           ? { href: "/dashboard/admin/users", label: "User Management", icon: UsersRound }
           : { href: "/doctors", label: "Find specialists", icon: Search },
     ...(user.role === "Admin" ? [{ href: "/dashboard/admin/transactions", label: "Transactions", icon: CircleDollarSign }] : []),
+    ...(user.role === "Admin" ? [{ href: "/dashboard/admin/support", label: "Support requests", icon: LifeBuoy }] : []),
+    ...(user.role === "Admin" ? [{ href: "/dashboard/admin/reviews", label: "Review requests", icon: Star }] : []),
     ...(user.role === "Operator" ? [{ href: "/dashboard/operator/my-slots", label: "My Slots", icon: CalendarDays }] : []),
     { href: "/dashboard/profile", label: "Profile settings", icon: Settings },
   ];

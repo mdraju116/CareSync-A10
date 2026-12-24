@@ -23,7 +23,7 @@ NEXT_PUBLIC_API_URL=http://localhost:5000/api
 NEXT_PUBLIC_GOOGLE_CLIENT_ID=
 ```
 
-To use the deployed backend from local development, change the value to `https://care-sync-a10-backend.vercel.app/api`. Set the same variable in the deployment environment to use the deployed API. The frontend uses one API base URL per dev server or build; restart the dev server after changing `.env.local`. The backend must allow the frontend origin in its credentialed CORS allowlist. Values prefixed with `NEXT_PUBLIC_` are exposed to browsers; keep private keys in the backend environment.
+To use the deployed backend from local development, change the value to `https://care-sync-a10-backend.vercel.app/api`. Set the same variable in the deployment environment to use the deployed API. The frontend uses one API base URL per dev server or build; restart the dev server after changing `.env.local`. The backend must allow the frontend origin in its credentialed CORS allowlist. Values prefixed with `NEXT_PUBLIC_` are exposed to browsers. Keep the `EMAIL_*` Nodemailer values in the frontend server environment, and never prefix them with `NEXT_PUBLIC_`.
 
 For Google sign-in and patient registration, set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in the frontend and the matching `GOOGLE_CLIENT_ID` in the backend. Add each frontend origin, such as `http://localhost:3000` and the deployed site, to the Google OAuth client’s authorized JavaScript origins. Google sign-up creates patient accounts; doctor registration still requires the doctor profile form.
 
@@ -49,9 +49,11 @@ The development server defaults to `http://localhost:3000`. Run typecheck, lint,
 | `/reviews` | Public | Paginated patient reviews from completed appointments |
 | `/departments` | Public | Active departments with links to filtered doctors |
 | `/login`, `/register` | Public | Patient and doctor account access |
-| `/dashboard/patient` | Patient | Upcoming and completed appointments, cancellation for pending or confirmed visits, payment history, invoices, saved specialists, and booking analytics |
+| `/dashboard/patient` | Patient | Upcoming and completed appointment history, payment history, invoices, saved specialists, and booking analytics |
 | `/dashboard/operator` | Doctor | Available and booked slot management, appointment rescheduling, upcoming and completed patient visits, consultation notes, prescriptions, payment history, and analytics |
 | `/dashboard/admin` | Admin | Doctor application review, verification, user accounts, transaction audit, and analytics |
+| `/dashboard/admin/support` | Admin | Paginated support inbox with manual refresh and request closing |
+| `/dashboard/admin/reviews` | Admin | Paginated patient review requests with approval and rejection controls |
 | `/ai-assistant` | Patient | General health information and directory suggestions |
 | `/profile` | Signed in | Profile details and photo management |
 | `/about`, `/contact` | Public | Product information and support requests |
@@ -66,8 +68,10 @@ The backend uses the roles `User` (patient), `Operator` (doctor), and `Admin` (a
 - Patient payments: `GET /payments/my` for payment history and invoices; `POST /payments/initiate` starts SSLCommerz checkout.
 - Operator availability: `GET /slots/me`, `POST /slots`, `PATCH /slots/:slotId`, and `DELETE /slots/:slotId`. The private slot list includes each booked slot's appointment status.
 - Operator appointments: `GET /appointments/operator/queue` returns upcoming and completed visits. Doctors can reschedule confirmed visits with `PATCH /appointments/:appointmentId/reschedule`; progress, attendance, consultation, and prescription routes manage visits.
-- Reviews: patients can submit one 1–5 star review per completed appointment with `POST /reviews`; `GET /reviews/my` identifies appointments already reviewed. Public review listings use paginated `GET /reviews` or `GET /reviews/doctor/:doctorId`.
+- Reviews: patients can submit one 1–5 star review per completed appointment with `POST /reviews`; reviews remain private until approved. `GET /reviews/my` identifies appointments already reviewed. Public review listings use paginated `GET /reviews` or `GET /reviews/doctor/:doctorId`.
+- Review moderation: admins load pending reviews with `GET /reviews/admin/requests` and approve or reject with `PATCH /reviews/admin/:reviewId/status`.
 - Payments and analytics: `GET /payments/operator` and `GET /analytics/operator` for doctors; `GET /payments/admin` and `GET /analytics/admin` for admins.
+- Support: public contact submissions use `POST /contact`; admins load the paginated inbox with `GET /contact/admin` and close requests with `PATCH /contact/admin/:ticketId/close`.
 - Admin review and account management: doctor application/status/verification routes, `GET /users/admin`, and `PATCH /users/:userId/admin`
 - Profile: `GET /users/me`, `PATCH /users/me`, and `POST /users/me/avatar`
 
