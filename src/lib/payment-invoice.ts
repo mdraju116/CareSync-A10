@@ -1,6 +1,8 @@
 type InvoiceData = {
   transactionId: string;
   bookingReference: string;
+  doctorName?: string;
+  doctorRegistrationNumber?: string;
   bankTransactionId?: string;
   amount: number;
   currency: string;
@@ -23,7 +25,8 @@ export function downloadPaymentInvoice(payment: InvoiceData): void {
     `Bank transaction: ${payment.bankTransactionId || "Not supplied by payment provider"}`,
     `Amount paid: ${payment.currency} ${payment.amount.toFixed(2)}`,
     `Payment date: ${paidDate}`,
-    "Doctor name and registration: Not supplied by the payment history API",
+    `Doctor: ${payment.doctorName || "Not available"}`,
+    `Doctor registration: ${payment.doctorRegistrationNumber || "Not supplied"}`,
     "",
     "This invoice reflects a paid status returned by the CareSync backend.",
   ];

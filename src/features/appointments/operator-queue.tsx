@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { FileText, LoaderCircle, Stethoscope } from "lucide-react";
+import { CalendarClock, FileText, LoaderCircle, Stethoscope } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { requestAuth } from "@/lib/auth-client";
 
 type Patient = { _id: string; name?: string; email?: string; phone?: string };
-type QueueItem = { _id: string; patient: Patient | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; status: "Pending" | "Confirmed" | "In-Progress"; attendance: "NotMarked" | "Attended" | "NoShow"; consultationNotes?: string; attachments?: { fileName: string; url: string; contentType: string; sizeBytes: number }[] };
+type QueueItem = { _id: string; patient: Patient | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; status: "Pending" | "Confirmed" | "In-Progress" | "Completed"; attendance: "NotMarked" | "Attended" | "NoShow"; consultationNotes?: string; attachments?: { fileName: string; url: string; contentType: string; sizeBytes: number }[] };
+type RescheduleSlot = { _id: string; date: string; startTime: string; endTime: string; consultationFee: number; mode: "Online" | "In-Person"; isBooked: boolean };
 type PrescriptionForm = { diagnosis: string; name: string; dosage: string; frequency: string; duration: string; instructions: string; notes: string };
 
 export function OperatorQueue() {
@@ -20,8 +21,12 @@ export function OperatorQueue() {
   const [notes, setNotes] = useState("");
   const [attachment, setAttachment] = useState({ fileName: "", url: "", contentType: "application/pdf", sizeBytes: "" });
   const [prescription, setPrescription] = useState<PrescriptionForm>({ diagnosis: "", name: "", dosage: "", frequency: "", duration: "", instructions: "", notes: "" });
+  const [rescheduleSlots, setRescheduleSlots] = useState<RescheduleSlot[]>([]);
+  const [selectedSlotId, setSelectedSlotId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const upcoming = queue.filter((item) => item.status !== "Completed");
+  const completed = queue.filter((item) => item.status === "Completed");
 
   const loadQueue = useCallback(async () => {
     const result = await requestAuth<QueueItem[]>("appointments/operator/queue", { method: "GET" });
@@ -48,6 +53,42 @@ export function OperatorQueue() {
     setError(null); setNotice(null);
   }
 
+  async function openReschedule(item: QueueItem) {
+    setBusyId(item._id); setError(null); setNotice(null);
+    const result = await requestAuth<RescheduleSlot[]>("slots/me", { method: "GET" });
+    if (!result.success) {
+      setError(result.message);
+    } else {
+      const availableSlots = result.data.filter((slot) => !slot.isBooked);
+      if (!availableSlots.length) {
+        setError("Add an available slot before rescheduling this appointment.");
+      } else {
+        setRescheduleSlots(availableSlots);
+        setSelectedSlotId(availableSlots[0]._id);
+        setActivePanel(`${item._id}:reschedule`);
+      }
+    }
+    setBusyId(null);
+  }
+
+  async function rescheduleAppointment(event: FormEvent<HTMLFormElement>, item: QueueItem) {
+    event.preventDefault();
+    if (!selectedSlotId) return;
+    setBusyId(item._id); setError(null); setNotice(null);
+    const result = await requestAuth<unknown>(`appointments/${item._id}/reschedule`, {
+      method: "PATCH",
+      body: JSON.stringify({ slotId: selectedSlotId }),
+    });
+    if (result.success) {
+      setNotice("Appointment rescheduled. The existing appointment and payment remain in place.");
+      setActivePanel(null);
+      await loadQueue();
+    } else {
+      setError(result.message);
+    }
+    setBusyId(null);
+  }
+
   async function saveConsultation(event: FormEvent<HTMLFormElement>, item: QueueItem) {
     event.preventDefault();
     const attachments = attachment.url ? [{ fileName: attachment.fileName, url: attachment.url, contentType: attachment.contentType, sizeBytes: Number(attachment.sizeBytes) }] : undefined;
@@ -66,12 +107,12 @@ export function OperatorQueue() {
     setBusyId(null);
   }
 
-  return <Card>
-    <CardHeader><CardTitle>Patient queue</CardTitle><CardDescription>Manage today’s patient visits, attendance and consultation records.</CardDescription></CardHeader>
+  return <div className="space-y-6"><Card>
+    <CardHeader><CardTitle>Upcoming appointments</CardTitle><CardDescription>Manage scheduled visits, attendance and consultation records.</CardDescription></CardHeader>
     <CardContent>
       {error && <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
       {notice && <p role="status" className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-800 dark:text-emerald-200">{notice}</p>}
-      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading patient queue…</p> : queue.length ? <div className="space-y-4">{queue.map((item) => {
+      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading patient queue…</p> : upcoming.length ? <div className="space-y-4">{upcoming.map((item) => {
         const patient = typeof item.patient === "string" ? null : item.patient;
         const mode = item.slot && typeof item.slot !== "string" ? item.slot.mode : null;
         const isOnline = mode === "Online";
@@ -82,12 +123,24 @@ export function OperatorQueue() {
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{patient?.name || "Patient"}</h3><p className="mt-1 text-sm text-muted-foreground">{patient?.email || ""}{patient?.phone ? ` · ${patient.phone}` : ""}</p></div><div className="flex flex-wrap items-center gap-2">{mode && <Badge variant={isOnline ? "secondary" : "outline"}>{isOnline ? "Online" : "In-person"}</Badge>}<Badge variant={item.status === "In-Progress" ? "default" : item.status === "Confirmed" ? "success" : "warning"}>{item.status}</Badge></div></div>
           <p className="mt-3 text-sm">{item.date} · {item.startTime}–{item.endTime}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {isOnline && item.status !== "In-Progress" && <Button size="sm" disabled={busy} onClick={() => void mutate(item, "progress", { status: "In-Progress" }, "Online consultation started.")}>Start online consultation</Button>}
+            {item.status === "Pending" && <p className="w-full text-xs text-muted-foreground">Awaiting verified patient payment. This visit is not confirmed yet.</p>}
+            {item.status === "Confirmed" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void openReschedule(item)}><CalendarClock className="size-4" />Reschedule</Button>}
+            {isOnline && item.status === "Confirmed" && <Button size="sm" disabled={busy} onClick={() => void mutate(item, "progress", { status: "In-Progress" }, "Online consultation started.")}>Start online consultation</Button>}
             {item.status === "In-Progress" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void mutate(item, "progress", { status: "Completed" }, "Appointment marked complete.")}>Complete visit</Button>}
-            {isInPerson && <Button size="sm" variant={item.attendance === "Attended" ? "secondary" : "outline"} disabled={busy} onClick={() => void mutate(item, "attendance", { attendance: "Attended" }, "Attendance marked attended.", false)}>Mark as Attended</Button>}
+            {isInPerson && item.status === "Confirmed" && <Button size="sm" variant={item.attendance === "Attended" ? "secondary" : "outline"} disabled={busy} onClick={() => void mutate(item, "attendance", { attendance: "Attended" }, "Attendance marked attended.", false)}>Mark as Attended</Button>}
             <Button size="sm" variant="ghost" disabled={item.status !== "In-Progress"} onClick={() => openPanel(item, "consultation")}><FileText className="size-4" />Consultation notes</Button>
             <Button size="sm" variant="ghost" disabled={item.status !== "In-Progress"} onClick={() => openPanel(item, "prescription")}><Stethoscope className="size-4" />Prescription</Button>
           </div>
+          {panel === "reschedule" && <form onSubmit={(event) => void rescheduleAppointment(event, item)} className="mt-4 space-y-3 rounded-xl bg-muted/50 p-4">
+            <h4 className="font-medium">Reschedule appointment</h4>
+            <p className="text-xs text-muted-foreground">Choose an available slot. The appointment record and its paid consultation fee will stay in place.</p>
+            <label className="grid gap-1.5 text-sm font-medium">Available slot
+              <select required value={selectedSlotId} onChange={(event) => setSelectedSlotId(event.target.value)} className="h-10 rounded-lg border border-input bg-background px-3 text-sm">
+                {rescheduleSlots.map((slot) => <option key={slot._id} value={slot._id}>{slot.date} · {slot.startTime}–{slot.endTime} · {slot.mode}</option>)}
+              </select>
+            </label>
+            <div className="flex gap-2"><Button type="submit" size="sm" disabled={busy || !selectedSlotId}>{busy ? "Rescheduling…" : "Save new time"}</Button><Button type="button" size="sm" variant="ghost" onClick={() => setActivePanel(null)}>Keep current time</Button></div>
+          </form>}
           {panel === "consultation" && <form onSubmit={(event) => void saveConsultation(event, item)} className="mt-4 space-y-3 rounded-xl bg-muted/50 p-4">
             <h4 className="font-medium">Consultation record</h4><label className="grid gap-1.5 text-sm font-medium">Notes<textarea value={notes} maxLength={10000} onChange={(event) => setNotes(event.target.value)} className="min-h-28 rounded-lg border border-input bg-background p-3 text-sm" /></label>
             <p className="text-xs text-muted-foreground">Optional attachment: provide an existing secure file URL; this API accepts file metadata but does not upload files.</p>
@@ -99,5 +152,17 @@ export function OperatorQueue() {
         </article>;
       })}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No upcoming appointments are in your queue.</p>}
     </CardContent>
-  </Card>;
+    </Card><Card>
+    <CardHeader><CardTitle>Completed appointments</CardTitle><CardDescription>Your previous completed patient visits.</CardDescription></CardHeader>
+    <CardContent>
+      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading visit history…</p> : completed.length ? <div className="space-y-4">{completed.map((item) => {
+        const patient = typeof item.patient === "string" ? null : item.patient;
+        const mode = item.slot && typeof item.slot !== "string" ? item.slot.mode : null;
+        return <article key={item._id} className="rounded-xl border p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{patient?.name || "Patient"}</h3><p className="mt-1 text-sm text-muted-foreground">{patient?.email || ""}{patient?.phone ? ` · ${patient.phone}` : ""}</p></div><div className="flex flex-wrap items-center gap-2">{mode && <Badge variant={mode === "Online" ? "secondary" : "outline"}>{mode === "Online" ? "Online" : "In-person"}</Badge>}<Badge variant="secondary">Completed</Badge></div></div>
+          <p className="mt-3 text-sm">{item.date} · {item.startTime}–{item.endTime}</p>
+        </article>;
+      })}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Completed visits will appear here.</p>}
+    </CardContent>
+    </Card></div>;
 }

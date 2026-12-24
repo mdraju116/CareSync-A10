@@ -9,13 +9,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requestAuth } from "@/lib/auth-client";
 import { cn, formatDoctorName } from "@/lib/utils";
 
-type DoctorSummary = { _id: string; name?: string; specialty?: string; clinicName?: string; location?: string | { city?: string; address?: string } };
-type PatientAppointment = { _id: string; doctor: DoctorSummary | string; date: string; startTime: string; endTime: string; consultationFee: number; status: "Pending" | "Confirmed" | "In-Progress" | "Completed" | "Cancelled" };
+type DoctorSummary = { _id: string; name?: string; user?: { name?: string } | string; department?: { name?: string } | string | null; clinicName?: string; location?: string | { city?: string; address?: string } };
+type PatientAppointment = { _id: string; doctor: DoctorSummary | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; consultationFee: number; status: "Pending" | "Confirmed" | "In-Progress" | "Completed" | "Cancelled" };
 
 const statusVariant = { Pending: "warning", Confirmed: "success", "In-Progress": "default", Completed: "secondary", Cancelled: "outline" } as const;
 
 function doctorName(doctor: PatientAppointment["doctor"]): string {
-  return typeof doctor === "string" ? "Your specialist" : doctor.name || "Your specialist";
+  if (typeof doctor === "string") return "Your specialist";
+  const userName = typeof doctor.user === "string" ? undefined : doctor.user?.name;
+  return doctor.name || userName || "Your specialist";
 }
 
 function doctorLocation(doctor: DoctorSummary): string | null {
@@ -24,14 +26,14 @@ function doctorLocation(doctor: DoctorSummary): string | null {
   return [doctor.location.address, doctor.location.city].filter(Boolean).join(", ") || null;
 }
 
-function AppointmentCard({ appointment, onCancel, cancelling }: { appointment: PatientAppointment; onCancel: (appointment: PatientAppointment) => void; cancelling: boolean }) {
+function AppointmentCard({ appointment }: { appointment: PatientAppointment }) {
   const doctor = appointment.doctor;
   const location = typeof doctor === "string" ? null : doctorLocation(doctor);
-  const canCancel = appointment.status === "Pending" || appointment.status === "Confirmed";
+  const department = typeof doctor === "string" || !doctor.department || typeof doctor.department === "string" ? null : doctor.department.name;
+  const mode = appointment.slot && typeof appointment.slot !== "string" ? appointment.slot.mode : null;
   return <article className="rounded-xl border p-4 sm:p-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{formatDoctorName(doctorName(doctor))}</h3>{typeof doctor !== "string" && <p className="mt-1 text-sm text-muted-foreground">{doctor.specialty || "Specialist"}</p>}</div><Badge variant={statusVariant[appointment.status]}>{appointment.status}</Badge></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{formatDoctorName(doctorName(doctor))}</h3>{department && <p className="mt-1 text-sm text-muted-foreground">{department}</p>}</div><div className="flex flex-wrap items-center gap-2">{mode && <Badge variant={mode === "Online" ? "secondary" : "outline"}>{mode === "Online" ? "Online" : "In-person"}</Badge>}<Badge variant={statusVariant[appointment.status]}>{appointment.status}</Badge></div></div>
     <div className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2"><p className="flex items-center gap-2"><CalendarDays aria-hidden="true" className="size-4 text-primary" />{appointment.date}</p><p className="flex items-center gap-2"><Clock3 aria-hidden="true" className="size-4 text-primary" />{appointment.startTime}–{appointment.endTime}</p>{location && <p className="flex items-center gap-2"><MapPin aria-hidden="true" className="size-4 text-primary" />{location}</p>}<p>Consultation fee: ৳{appointment.consultationFee.toLocaleString()}</p></div>
-    {canCancel && <button type="button" disabled={cancelling} onClick={() => onCancel(appointment)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-4 text-destructive hover:text-destructive")}>{cancelling ? <><LoaderCircle aria-hidden="true" className="mr-2 size-4 animate-spin" />Cancelling…</> : "Cancel appointment"}</button>}
   </article>;
 }
 
@@ -40,7 +42,6 @@ export function PatientAppointments() {
   const [completed, setCompleted] = useState<PatientAppointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const loadAppointments = useCallback(async () => {
     const [upcomingResult, completedResult] = await Promise.all([
@@ -62,22 +63,13 @@ export function PatientAppointments() {
     return () => window.clearTimeout(timer);
   }, [loadAppointments]);
 
-  async function cancelAppointment(appointment: PatientAppointment) {
-    setCancellingId(appointment._id);
-    setError(null);
-    const result = await requestAuth<PatientAppointment>(`appointments/${appointment._id}/cancel`, { method: "PATCH" });
-    if (result.success) setUpcoming((current) => current.map((item) => item._id === appointment._id ? { ...item, status: result.data.status } : item));
-    else setError(result.message);
-    setCancellingId(null);
-  }
-
   return <div className="space-y-6">
     <Card><CardHeader><CardTitle>Upcoming appointments</CardTitle><CardDescription>Your scheduled visits and their current status.</CardDescription></CardHeader><CardContent>
-      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading your appointments…</p> : upcoming.length ? <div className="space-y-3">{upcoming.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={cancelAppointment} cancelling={cancellingId === appointment._id} />)}</div> : <div className="rounded-xl border border-dashed p-6 text-center"><p className="font-medium">No upcoming appointments</p><p className="mt-1 text-sm text-muted-foreground">Book a visit with a specialist to see it here.</p><Link href="/doctors" className={buttonVariants({ variant: "outline", className: "mt-4" })}>Find a specialist</Link></div>}
+      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading your appointments…</p> : upcoming.length ? <div className="space-y-3">{upcoming.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} />)}</div> : <div className="rounded-xl border border-dashed p-6 text-center"><p className="font-medium">No upcoming appointments</p><p className="mt-1 text-sm text-muted-foreground">Book a visit with a specialist to see it here.</p><Link href="/doctors" className={buttonVariants({ variant: "outline", className: "mt-4" })}>Find a specialist</Link></div>}
     </CardContent></Card>
     {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
     <Card><CardHeader><CardTitle>Completed appointments</CardTitle><CardDescription>Your previous completed consultations.</CardDescription></CardHeader><CardContent>
-      {loading ? <p className="text-sm text-muted-foreground">Loading visit history…</p> : completed.length ? <div className="space-y-3">{completed.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={cancelAppointment} cancelling={false} />)}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Completed visits will appear here.</p>}
+      {loading ? <p className="text-sm text-muted-foreground">Loading visit history…</p> : completed.length ? <div className="space-y-3">{completed.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} />)}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Completed visits will appear here.</p>}
       {!loading && error && <button type="button" onClick={() => void loadAppointments()} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mt-3")}><RefreshCw aria-hidden="true" className="mr-2 size-4" />Try again</button>}
     </CardContent></Card>
   </div>;

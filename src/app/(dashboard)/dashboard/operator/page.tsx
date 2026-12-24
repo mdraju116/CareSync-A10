@@ -1,5 +1,6 @@
 import { DoctorApprovalBadge } from "@/features/doctors/doctor-approval-badge";
 import { OperatorAnalytics } from "@/features/analytics/operator-analytics";
+import { OperatorPaymentHistory } from "@/features/appointments/operator-payment-history";
 
 export default function OperatorDashboardPage() {
   return <div className="space-y-6">
@@ -8,5 +9,6 @@ export default function OperatorDashboardPage() {
       <DoctorApprovalBadge />
     </div>
     <OperatorAnalytics />
+    <OperatorPaymentHistory />
   </div>;
 }

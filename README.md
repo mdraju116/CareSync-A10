@@ -48,9 +48,9 @@ The development server defaults to `http://localhost:3000`. Run typecheck, lint,
 | `/doctors/[doctorId]` | Public | Doctor profile, availability, and save control for patients |
 | `/departments` | Public | Active departments with links to filtered doctors |
 | `/login`, `/register` | Public | Patient and doctor account access |
-| `/dashboard/patient` | Patient | Upcoming and completed appointments, cancellation, payment history, invoices, and saved specialists |
-| `/dashboard/operator` | Doctor | Slot management, patient queue, consultation notes, prescriptions, and analytics |
-| `/dashboard/admin` | Admin | Doctor application review, verification, user accounts, and transaction audit |
+| `/dashboard/patient` | Patient | Upcoming and completed appointments, payment history, invoices, saved specialists, and booking analytics |
+| `/dashboard/operator` | Doctor | Available and booked slot management, appointment rescheduling, upcoming and completed patient visits, consultation notes, prescriptions, payment history, and analytics |
+| `/dashboard/admin` | Admin | Doctor application review, verification, user accounts, transaction audit, and analytics |
 | `/ai-assistant` | Patient | General health information and directory suggestions |
 | `/profile` | Signed in | Profile details and photo management |
 | `/about`, `/contact` | Public | Product information and support requests |
@@ -61,11 +61,12 @@ Public server-rendered reads use `getApiData` from `src/lib/api-client.ts`. Brow
 
 The backend uses the roles `User` (patient), `Operator` (doctor), and `Admin` (administrator). Relevant private API routes include:
 
-- Patient appointments: `GET /appointments/my/upcoming`, `GET /appointments/my/completed`, and `PATCH /appointments/:appointmentId/cancel`
-- Patient payments: `GET /payments/my`
-- Operator availability: `GET /slots/me`, `POST /slots`, `PATCH /slots/:slotId`, and `DELETE /slots/:slotId`
-- Operator queue and consultation: `GET /appointments/operator/queue` plus the appointment progress, attendance, consultation, and prescription routes
-- Admin review and audit: doctor application/status/verification routes, `GET /payments/admin`, `GET /users/admin`, and `PATCH /users/:userId/admin`
+- Patient appointments: `GET /appointments/my/upcoming` and `GET /appointments/my/completed`. A booking is confirmed after successful payment verification; patients cannot cancel appointments.
+- Patient payments: `GET /payments/my` for payment history and invoices; `POST /payments/initiate` starts SSLCommerz checkout.
+- Operator availability: `GET /slots/me`, `POST /slots`, `PATCH /slots/:slotId`, and `DELETE /slots/:slotId`. The private slot list includes each booked slot's appointment status.
+- Operator appointments: `GET /appointments/operator/queue` returns upcoming and completed visits. Doctors can reschedule confirmed visits with `PATCH /appointments/:appointmentId/reschedule`; progress, attendance, consultation, and prescription routes manage visits.
+- Payments and analytics: `GET /payments/operator` and `GET /analytics/operator` for doctors; `GET /payments/admin` and `GET /analytics/admin` for admins.
+- Admin review and account management: doctor application/status/verification routes, `GET /users/admin`, and `PATCH /users/:userId/admin`
 - Profile: `GET /users/me`, `PATCH /users/me`, and `POST /users/me/avatar`
 
 API responses use `{ success, message, data }`. Data-driven pages handle loading, empty, and error states. Check the backend route, controller, validation, and service before changing a request or response shape.

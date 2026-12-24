@@ -3,6 +3,7 @@
 import { HeartPulse, Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { AuthActions } from "@/components/layout/auth-actions";
 import { useAuth } from "@/providers/auth-provider";
@@ -20,6 +21,7 @@ const navigation = [
 export function SiteHeader() {
   const pathname = usePathname();
   const { user } = useAuth();
+  const mobileMenuRef = useRef<HTMLDetailsElement>(null);
   const visibleNavigation = user?.role === "User"
     ? [...navigation, { href: "/dashboard/patient", label: "My Dashboard" }]
     : user?.role === "Operator"
@@ -27,6 +29,27 @@ export function SiteHeader() {
       : user?.role === "Admin"
         ? [...navigation, { href: "/dashboard/admin", label: "Admin Dashboard" }]
     : navigation;
+
+  useEffect(() => {
+    function closeOnOutsidePointer(event: PointerEvent) {
+      if (event.target instanceof Node && !mobileMenuRef.current?.contains(event.target)) {
+        if (mobileMenuRef.current) mobileMenuRef.current.open = false;
+      }
+    }
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && mobileMenuRef.current?.open) {
+        mobileMenuRef.current.open = false;
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
 
   function isActive(href: string) {
     if (href === "/#how-it-works") return false;
@@ -69,7 +92,7 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2 md:hidden">
           <ThemeToggle />
-          <details className="group relative">
+          <details className="group relative" ref={mobileMenuRef}>
             <summary
               aria-label="Open navigation menu"
               className="grid size-9 cursor-pointer list-none place-items-center rounded-lg border bg-background text-foreground marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"

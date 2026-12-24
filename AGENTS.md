@@ -45,5 +45,7 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - Authentication is held in the backend's HttpOnly `caresync_session` cookie. Include credentials through `requestAuth`; never read, store, or expose a JWT in browser code.
 - Keep role checks aligned with backend roles: `User` is a patient, `Operator` is a doctor, and `Admin` is an administrator. The backend remains the authority for access control.
 - Do not invent fields or capabilities when the backend does not provide them. Explain missing data in the UI or ask before changing the backend contract.
+- Keep the README aligned with the current backend routes and user workflows when appointment, payment, analytics, or dashboard features change. In particular, patient appointment cancellation is not available; doctors reschedule confirmed appointments from My Patients.
+- Slot cards should keep the visit mode (`Online` or `In-Person`) distinct from availability/booking and appointment status. Use `appointmentStatus` returned by the operator slots API for the booked-slot `Upcoming` or `Completed` badge.
 - Saved specialists use browser-local storage and are not synchronized across devices. Keep this limitation clear in product copy.
 - Before committing application changes, run `npm run typecheck`, `npm run lint`, and `npm run build` sequentially from this directory.

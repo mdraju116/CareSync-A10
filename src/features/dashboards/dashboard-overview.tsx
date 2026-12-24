@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CalendarDays, ClipboardCheck, HeartPulse } from "lucide-react";
+import { PatientBookingAnalytics } from "@/features/dashboards/patient-booking-analytics";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DoctorApprovalBadge } from "@/features/doctors/doctor-approval-badge";
@@ -8,11 +9,10 @@ import type { UserRole } from "@/types/auth";
 const dashboardCopy: Record<UserRole, { title: string; description: string; panelTitle: string; panelDescription: string; icon: typeof CalendarDays; action?: { href: string; label: string } }> = {
   User: {
     title: "Patient overview",
-    description: "Discover specialists and keep your care options close by.",
-    panelTitle: "Find a specialist",
-    panelDescription: "Explore specialist profiles and available consultation options.",
+    description: "Your appointment activity at a glance.",
+    panelTitle: "Booking analytics",
+    panelDescription: "Your upcoming appointments and completed visits.",
     icon: CalendarDays,
-    action: { href: "/doctors", label: "Find a specialist" },
   },
   Operator: {
     title: "Doctor workspace",
@@ -33,6 +33,21 @@ const dashboardCopy: Record<UserRole, { title: string; description: string; pane
 export function DashboardOverview({ role }: { role: UserRole }) {
   const copy = dashboardCopy[role];
   const Icon = copy.icon;
+
+  if (role === "User") {
+    return (
+      <div>
+        <header className="mb-6 lg:hidden">
+          <p className="text-sm text-muted-foreground">CareSync dashboard</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{copy.title}</h1>
+        </header>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm leading-6 text-muted-foreground">{copy.description}</p>
+        </div>
+        <PatientBookingAnalytics />
+      </div>
+    );
+  }
 
   return (
     <div>
