@@ -1,4 +1,5 @@
 import { MapPin, Star } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -14,13 +15,14 @@ export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
     .map((part) => part[0])
     .join("")
     .toUpperCase();
+  const displayName = formatDoctorName(doctor.user.name);
 
   return (
     <Card className="h-full transition-transform duration-200 hover:-translate-y-1 hover:shadow-md">
       <CardContent className="flex h-full flex-col p-5">
         <div className="mb-4 flex items-start justify-between gap-3">
-          <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-secondary text-lg font-semibold text-secondary-foreground">
-            {initials}
+          <span aria-hidden={!doctor.user.avatarUrl} className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-lg font-semibold text-secondary-foreground">
+            {doctor.user.avatarUrl ? <Image alt="" className="object-cover" fill sizes="56px" src={doctor.user.avatarUrl} /> : initials}
           </span>
           <div className="flex items-center gap-2">
             {doctor.isVerified && <Badge variant="success">Verified</Badge>}
@@ -34,7 +36,7 @@ export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
             <SavedDoctorButton className="rounded-full" compact doctorId={doctor._id} />
           </div>
         </div>
-        <h3 className="text-lg font-semibold">{formatDoctorName(doctor.user.name)}</h3>
+        <h3 className="text-lg font-semibold">{displayName}</h3>
         {doctor.department && <p className="mt-1 text-sm text-muted-foreground">{doctor.department.name}</p>}
         <p className="mt-4 flex items-center gap-1.5 text-sm text-muted-foreground">
           <MapPin aria-hidden="true" className="size-4 text-primary" />

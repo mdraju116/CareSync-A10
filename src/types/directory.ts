@@ -14,6 +14,7 @@ export type DepartmentSummary = {
   name: string;
   slug: string;
   description?: string;
+  doctorCount?: number;
 };
 
 export type DoctorSearchResponse = {

@@ -14,6 +14,7 @@ import { internationalPhoneValue, phoneCountries, phoneNumberError } from "@/lib
 import type { DepartmentSummary } from "@/types/directory";
 import { useAuth } from "@/providers/auth-provider";
 import { PhoneNumberInput } from "@/components/shared/phone-number-input";
+import { showToast } from "@/lib/toast";
 
 type AuthMode = "login" | "register";
 type RegistrationRole = "User" | "Operator";
@@ -153,9 +154,11 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     if (!result.success) {
       setNoticeType("error");
       setNotice(result.message);
+      showToast(result.message, "error");
       return;
     }
     setAuthenticatedUser(result.data.user);
+    showToast("Signed in successfully.");
     const requestedPath = new URLSearchParams(window.location.search).get("next");
     let safePath = `/dashboard/${result.data.user.role === "User" ? "patient" : result.data.user.role === "Operator" ? "operator" : "admin"}`;
     if (requestedPath) {
@@ -293,6 +296,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     if (!result.success) {
       setPending(false);
       setNotice(result.message);
+      showToast(result.message, "error");
       return;
     }
 
@@ -301,14 +305,17 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       setPending(false);
       if (!logoutResult.success) {
         setNotice("Your account was created, but we could not end the registration session. Please try signing out before you sign in.");
+        showToast("Your account was created, but sign-in could not finish. Please try signing in.", "error");
         return;
       }
+      showToast("Account created successfully. Please sign in.");
       router.replace("/login");
       return;
     }
 
     setPending(false);
     setAuthenticatedUser(result.data.user);
+    showToast("Signed in successfully.");
     const requestedPath = new URLSearchParams(window.location.search).get("next");
     let safePath = "/";
     if (requestedPath) {

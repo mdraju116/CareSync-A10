@@ -1,6 +1,7 @@
-import { ArrowRight, HeartPulse } from "lucide-react";
+import { ArrowRight, HeartPulse, UserRound } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getApiData } from "@/lib/api-client";
@@ -37,19 +38,20 @@ export async function DepartmentSection() {
           <EmptyState description="Please check back soon for available specialties." title="No departments are listed yet" />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {result.data.map((department) => (
+            {result.data.slice(0, 12).map((department) => (
               <Link className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" href={`/doctors?departmentId=${encodeURIComponent(department._id)}`} key={department._id}>
                 <Card className="h-full transition-transform duration-200 group-hover:-translate-y-1 group-hover:shadow-md">
                   <CardContent className="flex h-full items-start gap-4 p-5">
                     <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
                       <HeartPulse className="size-6" />
                     </span>
-                    <span className="min-w-0">
+                    <span className="min-w-0 flex-1">
                       <span className="block text-base font-semibold">{department.name}</span>
                       <span className="mt-1 block text-sm leading-6 text-muted-foreground">
                         {department.description || `Find verified ${department.name.toLowerCase()} specialists.`}
                       </span>
                     </span>
+                    <Badge className="shrink-0 gap-1 border-primary/15 bg-primary/5 text-primary" variant="outline"><UserRound aria-hidden="true" className="size-3.5" />{department.doctorCount ?? 0}</Badge>
                   </CardContent>
                 </Card>
               </Link>
