@@ -14,7 +14,7 @@ import { cn, formatDoctorName } from "@/lib/utils";
 import type { PatientReviewSummary } from "@/types/reviews";
 
 type DoctorSummary = { _id: string; name?: string; user?: { name?: string } | string; department?: { name?: string } | string | null; clinicName?: string; location?: string | { city?: string; address?: string } };
-type PatientAppointment = { _id: string; doctor: DoctorSummary | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; consultationFee: number; status: "Pending" | "Confirmed" | "In-Progress" | "Completed" | "Cancelled"; rescheduledAt?: string };
+type PatientAppointment = { _id: string; doctor: DoctorSummary | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; consultationFee: number; status: "Pending" | "Confirmed" | "In-Progress" | "Completed" | "Cancelled"; rescheduledAt?: string; videoConsultation?: { startedAt?: string; endedAt?: string } };
 
 const statusVariant = { Pending: "warning", Confirmed: "success", "In-Progress": "default", Completed: "secondary", Cancelled: "outline" } as const;
 
@@ -40,7 +40,7 @@ function AppointmentCard({ appointment, onCancel, cancelling, onReview, reviewed
   const department = typeof doctor === "string" || !doctor.department || typeof doctor.department === "string" ? null : doctor.department.name;
   const mode = appointment.slot && typeof appointment.slot !== "string" ? appointment.slot.mode : null;
   return <article className="rounded-xl border p-4 sm:p-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{formatDoctorName(doctorName(doctor))}</h3>{department && <p className="mt-1 text-sm text-muted-foreground">{department}</p>}</div><div className="flex flex-wrap items-center gap-2">{appointment.status === "Completed" && mode === "Online" && onDownloadPrescription && <Button type="button" size="sm" variant="outline" disabled={downloadingPrescription} aria-label={downloadingPrescription ? "Preparing prescription download" : "Download prescription"} onClick={() => onDownloadPrescription(appointment)}>{downloadingPrescription ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Download aria-hidden="true" className="size-4" />}Prescription</Button>}{mode && <Badge variant={mode === "Online" ? "secondary" : "outline"}>{mode === "Online" ? "Online" : "In-person"}</Badge>}<Badge variant={statusVariant[appointment.status]}>{appointment.status}</Badge>{(appointment.status === "Pending" || appointment.status === "Confirmed") && <Button size="sm" variant="destructive" disabled={cancelling} onClick={() => onCancel(appointment)}>Cancel</Button>}{appointment.status === "Completed" && (reviewed ? <Badge variant="secondary">Reviewed</Badge> : <Button size="sm" variant="outline" onClick={() => onReview(appointment)}><Star aria-hidden="true" className="size-4" />Add review</Button>)}</div></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{formatDoctorName(doctorName(doctor))}</h3>{department && <p className="mt-1 text-sm text-muted-foreground">{department}</p>}</div><div className="flex flex-wrap items-center gap-2">{appointment.status === "Completed" && mode === "Online" && onDownloadPrescription && <Button type="button" size="sm" variant="outline" disabled={downloadingPrescription} aria-label={downloadingPrescription ? "Preparing prescription download" : "Download prescription"} onClick={() => onDownloadPrescription(appointment)}>{downloadingPrescription ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Download aria-hidden="true" className="size-4" />}Prescription</Button>}{mode === "Online" && appointment.status === "Confirmed" && !appointment.videoConsultation?.startedAt && <Badge variant="outline">Waiting for doctor</Badge>}{mode === "Online" && appointment.status === "In-Progress" && appointment.videoConsultation?.startedAt && !appointment.videoConsultation.endedAt && <Link className={buttonVariants({ size: "sm" })} href={`/dashboard/video-consultation/${appointment._id}`}>Join Consultation</Link>}{mode === "Online" && appointment.videoConsultation?.endedAt && <Badge variant="secondary">Consultation ended</Badge>}{mode && <Badge variant={mode === "Online" ? "secondary" : "outline"}>{mode === "Online" ? "Online" : "In-person"}</Badge>}<Badge variant={statusVariant[appointment.status]}>{appointment.status}</Badge>{(appointment.status === "Pending" || appointment.status === "Confirmed") && <Button size="sm" variant="destructive" disabled={cancelling} onClick={() => onCancel(appointment)}>Cancel</Button>}{appointment.status === "Completed" && (reviewed ? <Badge variant="secondary">Reviewed</Badge> : <Button size="sm" variant="outline" onClick={() => onReview(appointment)}><Star aria-hidden="true" className="size-4" />Add review</Button>)}</div></div>
     <div className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-[0.7fr_1.3fr]"><p className="flex flex-wrap items-center gap-2"><CalendarDays aria-hidden="true" className="size-4 text-primary" />{appointment.date}{appointment.rescheduledAt && <span className="font-semibold text-red-600 dark:text-red-400">Rescheduled by doctor</span>}</p><p className="flex items-center gap-2"><Clock3 aria-hidden="true" className="size-4 text-primary" />{appointment.startTime}–{appointment.endTime}</p>{location && <p className="flex items-center gap-2"><MapPin aria-hidden="true" className="size-4 text-primary" />{location}</p>}<p>Consultation fee: ৳{appointment.consultationFee.toLocaleString()}</p></div>
   </article>;
 }
@@ -83,6 +83,16 @@ export function PatientAppointments() {
     const timer = window.setTimeout(() => { void loadAppointments(); }, 0);
     return () => window.clearTimeout(timer);
   }, [loadAppointments]);
+
+  const waitingForOnlineConsultation = upcoming.some((appointment) => {
+    const mode = appointment.slot && typeof appointment.slot !== "string" ? appointment.slot.mode : null;
+    return mode === "Online" && appointment.status === "Confirmed" && !appointment.videoConsultation?.startedAt;
+  });
+  useEffect(() => {
+    if (!waitingForOnlineConsultation) return;
+    const interval = window.setInterval(() => { void loadAppointments(); }, 15_000);
+    return () => window.clearInterval(interval);
+  }, [loadAppointments, waitingForOnlineConsultation]);
 
   async function cancelAppointment() {
     if (!cancelTarget) return;

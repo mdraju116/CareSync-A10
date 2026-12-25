@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CalendarClock, CircleCheck, Download, FileText, LoaderCircle, Paperclip, Plus, Stethoscope, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CalendarClock, CircleCheck, Download, FileText, LoaderCircle, Paperclip, Plus, Stethoscope, Trash2, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +13,7 @@ import { showToast } from "@/lib/toast";
 
 type Patient = { _id: string; name?: string; email?: string; phone?: string };
 type ConsultationAttachment = { fileName: string; url: string; contentType: string; sizeBytes: number };
-type QueueItem = { _id: string; patient: Patient | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; status: "Pending" | "Confirmed" | "In-Progress" | "Completed"; attendance: "NotMarked" | "Attended" | "NoShow"; rescheduledAt?: string; consultationNotes?: string; attachments?: ConsultationAttachment[] };
+type QueueItem = { _id: string; patient: Patient | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; status: "Pending" | "Confirmed" | "In-Progress" | "Completed"; attendance: "NotMarked" | "Attended" | "NoShow"; rescheduledAt?: string; consultationNotes?: string; attachments?: ConsultationAttachment[]; videoConsultation?: { roomName?: string; startedAt?: string; endedAt?: string } };
 type RescheduleSlot = { _id: string; date: string; startTime: string; endTime: string; consultationFee: number; mode: "Online" | "In-Person"; isBooked: boolean };
 type SavedPrescription = PrescriptionDocumentRecord;
 type MedicationForm = { name: string; dosage: string; dosageUnit: string; customDosageUnit: string; frequency: string; time: string; duration: string; instructions: string };
@@ -67,6 +68,7 @@ function formatDosage(amount: string, unit: string, customUnit: string): string 
 }
 
 export function OperatorQueue() {
+  const router = useRouter();
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -112,6 +114,11 @@ export function OperatorQueue() {
     if (result.success) { showToast(successMessage); if (refresh) await loadQueue(); }
     else showToast(result.message, "error");
     setBusyId(null);
+  }
+
+  function openVideoConsultation(item: QueueItem) {
+    const startQuery = item.status === "Confirmed" || !item.videoConsultation?.startedAt ? "?start=1" : "";
+    router.push(`/dashboard/video-consultation/${item._id}${startQuery}`);
   }
 
   async function markAttendedAndComplete(item: QueueItem) {
@@ -335,7 +342,8 @@ export function OperatorQueue() {
           <div className="mt-4 flex flex-wrap gap-2">
             {item.status === "Pending" && <p className="w-full text-xs text-muted-foreground">Awaiting verified patient payment. This visit is not confirmed yet.</p>}
             {isInPerson && item.status === "Confirmed" && <Button size="sm" variant={item.attendance === "Attended" ? "secondary" : "default"} disabled={busy} onClick={() => void markAttendedAndComplete(item)}>Mark as Attended</Button>}
-            {isOnline && item.status === "Confirmed" && <Button size="sm" disabled={busy} onClick={() => void mutate(item, "progress", { status: "In-Progress" }, "Online consultation started.")}>Start online consultation</Button>}
+            {isOnline && (item.status === "Confirmed" || item.status === "In-Progress") && !item.videoConsultation?.endedAt && <Button size="sm" variant={item.status === "In-Progress" ? "outline" : "default"} disabled={busy} onClick={() => openVideoConsultation(item)}><Video aria-hidden="true" className="size-4" />{item.status === "Confirmed" ? "Start Consultation" : "Rejoin Consultation"}</Button>}
+            {isOnline && item.videoConsultation?.endedAt && <Badge variant="secondary">Consultation ended</Badge>}
             {item.status === "Confirmed" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void openReschedule(item)}><CalendarClock className="size-4" />Reschedule</Button>}
             {item.status === "In-Progress" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void mutate(item, "progress", { status: "Completed" }, "Appointment marked complete.")}>Complete visit</Button>}
             <Button size="sm" variant="ghost" disabled={item.status !== "In-Progress"} onClick={() => openPanel(item, "consultation")}><FileText className="size-4" />Consultation notes</Button>
