@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -16,6 +16,27 @@ export function SlotBookingButton({ slotId, doctorId }: { slotId: string; doctor
   const [pendingAppointmentId, setPendingAppointmentId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const next = new URLSearchParams({ next: `/doctors/${doctorId}?slotId=${slotId}` });
+  const checkoutStorageKey = `caresync:checkout:${slotId}`;
+
+  useEffect(() => {
+    const abandonUnpaidCheckout = () => {
+      const appointmentId = window.sessionStorage.getItem(checkoutStorageKey);
+      if (!appointmentId) return;
+
+      void requestAuth<{ abandoned: boolean }>(`payments/${appointmentId}/abandon`, { method: "POST" }).then((result) => {
+        if (!result.success) {
+          setMessage(`We couldn't release the unpaid booking yet. ${result.message}`);
+          return;
+        }
+        window.sessionStorage.removeItem(checkoutStorageKey);
+        setPendingAppointmentId((currentId) => currentId === appointmentId ? null : currentId);
+      });
+    };
+
+    window.addEventListener("pageshow", abandonUnpaidCheckout);
+    abandonUnpaidCheckout();
+    return () => window.removeEventListener("pageshow", abandonUnpaidCheckout);
+  }, [checkoutStorageKey]);
 
   if (status === "loading") {
     return <Button className="mt-5 w-full" disabled type="button">Checking your session…</Button>;
@@ -48,6 +69,7 @@ export function SlotBookingButton({ slotId, doctorId }: { slotId: string; doctor
 
       appointmentId = bookingResult.data._id;
       setPendingAppointmentId(appointmentId);
+      window.sessionStorage.setItem(checkoutStorageKey, appointmentId);
     }
 
     const paymentResult = await requestAuth<PaymentSession>("payments/initiate", {
@@ -61,6 +83,7 @@ export function SlotBookingButton({ slotId, doctorId }: { slotId: string; doctor
       return;
     }
 
+    window.sessionStorage.setItem(checkoutStorageKey, appointmentId);
     window.location.assign(paymentResult.data.gatewayUrl);
   }
 
@@ -72,7 +95,6 @@ export function SlotBookingButton({ slotId, doctorId }: { slotId: string; doctor
       </Button>
       {message && <p className="mt-2 text-sm text-destructive" role="alert">{message}</p>}
       {pendingAppointmentId && <p className="mt-2 text-xs text-muted-foreground">Your appointment is confirmed only after SSLCommerz verifies the payment.</p>}
-      {pendingAppointmentId && <Link className="mt-2 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline" href="/dashboard/patient/appointments">View appointment status</Link>}
     </div>
   );
 }

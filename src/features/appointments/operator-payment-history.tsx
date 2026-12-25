@@ -83,7 +83,8 @@ export function OperatorPaymentHistory() {
             {data.transactions.map((transaction) => {
               const patient = typeof transaction.patient === "string" ? null : transaction.patient;
               const appointment = typeof transaction.appointment === "string" ? null : transaction.appointment;
-              const statusVariant = transaction.status === "Paid" ? "success" : transaction.status === "Pending" ? "warning" : "outline";
+              const statusVariant = transaction.status === "Paid" ? "success" : transaction.status === "Failed" ? "destructive" : transaction.status === "Pending" ? "warning" : "outline";
+              const statusLabel = transaction.status === "Failed" ? "Payment failed" : transaction.status;
               return (
                 <article key={transaction._id} className="rounded-xl border p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -93,7 +94,7 @@ export function OperatorPaymentHistory() {
                     </div>
                     <div className="flex items-center gap-3">
                       <p className="font-semibold">{transaction.currency} {transaction.amount.toLocaleString()}</p>
-                      <Badge variant={statusVariant}>{transaction.status}</Badge>
+                      <Badge variant={statusVariant}>{statusLabel}</Badge>
                     </div>
                   </div>
                   <div className="mt-3 grid gap-1 border-t pt-3 text-xs text-muted-foreground sm:grid-cols-2">

@@ -85,7 +85,7 @@ export function OperatorQueue() {
 
   const loadQueue = useCallback(async () => {
     const result = await requestAuth<QueueItem[]>("appointments/operator/queue", { method: "GET" });
-    if (result.success) { setQueue(sortAppointmentsNewestFirst(result.data)); setError(null); }
+    if (result.success) { setQueue(sortAppointmentsNewestFirst(result.data.filter((item) => item.status !== "Pending"))); setError(null); }
     else setError(result.message);
     setLoading(false);
   }, []);
@@ -347,7 +347,6 @@ export function OperatorQueue() {
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{patient?.name || "Patient"}</h3><p className="mt-1 text-sm text-muted-foreground">{patient?.email || ""}{patient?.phone ? ` · ${patient.phone}` : ""}</p></div><div className="flex flex-wrap items-center gap-2">{mode && <Badge variant={isOnline ? "secondary" : "outline"}>{isOnline ? "Online" : "In-person"}</Badge>}<Badge variant={item.status === "In-Progress" ? "default" : item.status === "Confirmed" ? "success" : "warning"}>{item.status}</Badge></div></div>
           <p className="mt-3 text-sm">{item.date} · {item.startTime}–{item.endTime}{(item.rescheduledAt || rescheduledIds.has(item._id)) && <span className="ml-2 font-semibold text-red-600 dark:text-red-400">Rescheduled</span>}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {item.status === "Pending" && <p className="w-full text-xs text-muted-foreground">Awaiting verified patient payment. This visit is not confirmed yet.</p>}
             {isInPerson && item.status === "Confirmed" && <Button size="sm" variant={item.attendance === "Attended" ? "secondary" : "default"} disabled={busy} onClick={() => void markAttendedAndComplete(item)}>Mark as Attended</Button>}
             {isOnline && (item.status === "Confirmed" || item.status === "In-Progress") && !item.videoConsultation?.endedAt && <Button size="sm" variant={item.status === "In-Progress" ? "outline" : "default"} disabled={busy} onClick={() => openVideoConsultation(item)}><Video aria-hidden="true" className="size-4" />{item.status === "Confirmed" ? "Start Consultation" : "Rejoin Consultation"}</Button>}
             {isOnline && item.videoConsultation?.endedAt && <Badge variant="secondary">Consultation ended</Badge>}
