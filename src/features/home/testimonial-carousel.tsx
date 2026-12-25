@@ -49,13 +49,13 @@ export function TestimonialCarousel({ reviews, error, metrics }: { reviews: Publ
           <Link className={buttonVariants({ variant: "outline" })} href="/reviews">See all reviews</Link>
         </header>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center">
-          <div aria-label="CareSync trust metrics" className="grid gap-3">
-            <div className="rounded-2xl border bg-card px-5 py-4">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-stretch">
+          <div aria-label="CareSync trust metrics" className="grid gap-3 lg:grid-rows-2">
+            <div className="flex flex-col justify-center rounded-2xl border bg-card px-5 py-4">
               <p className="flex items-center gap-2 text-sm text-muted-foreground"><Stethoscope aria-hidden="true" className="size-4 text-primary" />Completed consultations</p>
               <p className="mt-2 text-2xl font-semibold">{metrics ? metrics.completedConsultations.toLocaleString() : "—"}</p>
             </div>
-            <div className="rounded-2xl border bg-card px-5 py-4">
+            <div className="flex flex-col justify-center rounded-2xl border bg-card px-5 py-4">
               <p className="flex items-center gap-2 text-sm text-muted-foreground"><HeartHandshake aria-hidden="true" className="size-4 text-primary" />Patient satisfaction</p>
               <p className="mt-2 text-2xl font-semibold">{metrics?.reviewCount ? `${metrics.satisfactionRate.toFixed(1)}%` : "Awaiting reviews"}</p>
               <p className="mt-1 text-xs text-muted-foreground">Reviews rated 4 or 5 stars</p>

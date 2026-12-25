@@ -52,7 +52,7 @@ The development server defaults to `http://localhost:3000`. Run typecheck, lint,
 | `/dashboard/patient` | Patient | Upcoming and completed appointment history, completed visit prescription downloads, payment history, invoices, saved specialists, and booking analytics |
 | `/dashboard/operator` | Doctor | Available and booked slot management, appointment rescheduling, upcoming and completed patient visits, consultation notes, prescriptions, downloadable prescriptions for completed online visits, payment history, and analytics |
 | `/dashboard/operator/reviews` | Doctor | Approved patient reviews and rating summary for the signed-in doctor |
-| `/dashboard/admin` | Admin | Doctor application review, verification, user accounts, transaction audit, and analytics |
+| `/dashboard/admin` | Admin | Doctor application review, verification, user accounts, transaction audit, analytics, and top specialist rankings by verified paid appointments |
 | `/dashboard/admin/appointments` | Admin | Per-doctor counts of backend-verified paid appointments |
 | `/dashboard/admin/support` | Admin | Paginated support inbox with manual refresh and request closing |
 | `/dashboard/admin/reviews` | Admin | Paginated patient review requests with approval and rejection controls |

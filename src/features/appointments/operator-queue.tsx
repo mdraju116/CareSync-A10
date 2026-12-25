@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CalendarClock, Download, FileText, LoaderCircle, Paperclip, Plus, Stethoscope, Trash2 } from "lucide-react";
+import { CalendarClock, CircleCheck, Download, FileText, LoaderCircle, Paperclip, Plus, Stethoscope, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -328,7 +328,7 @@ export function OperatorQueue() {
   }
 
   return <div className="space-y-6">{toast && <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-amber-500/30 bg-card px-4 py-3 text-sm font-medium text-foreground shadow-lg">{toast}</div>}<Card>
-    <CardHeader><CardTitle>Upcoming appointments</CardTitle><CardDescription>Manage scheduled visits, attendance and consultation records.</CardDescription></CardHeader>
+    <CardHeader className="flex-row items-start justify-between gap-4"><div className="flex flex-col gap-1.5"><CardTitle className="inline-flex w-fit items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-primary"><CalendarClock aria-hidden="true" className="size-4" />Upcoming appointments</CardTitle><CardDescription>Manage scheduled visits, attendance and consultation records.</CardDescription></div><Badge aria-label={`${upcoming.length} upcoming appointments`} className="min-w-8 justify-center tabular-nums" variant="outline">{upcoming.length}</Badge></CardHeader>
     <CardContent>
       {error && <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
       {notice && <p role="status" className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-800 dark:text-emerald-200">{notice}</p>}
@@ -417,7 +417,7 @@ export function OperatorQueue() {
       })}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No upcoming appointments are in your queue.</p>}
     </CardContent>
     </Card><Card>
-    <CardHeader><CardTitle>Completed appointments</CardTitle><CardDescription>Your previous completed patient visits.</CardDescription></CardHeader>
+    <CardHeader className="flex-row items-start justify-between gap-4"><div className="flex flex-col gap-1.5"><CardTitle className="inline-flex w-fit items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-emerald-600 dark:text-emerald-400"><CircleCheck aria-hidden="true" className="size-4" />Completed appointments</CardTitle><CardDescription>Your previous completed patient visits.</CardDescription></div><Badge aria-label={`${completed.length} completed appointments`} className="min-w-8 justify-center tabular-nums" variant="outline">{completed.length}</Badge></CardHeader>
     <CardContent>
       {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading visit history…</p> : completed.length ? <div className="space-y-4">{completed.map((item) => {
         const patient = typeof item.patient === "string" ? null : item.patient;

@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { HeartPulse, LoaderCircle, RefreshCw, ShieldCheck, Users, UserRoundCheck } from "lucide-react";
+import { Award, HeartPulse, LoaderCircle, RefreshCw, ShieldCheck, Users, UserRoundCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requestAuth } from "@/lib/auth-client";
 
-type AdminAnalytics = { totalUsers: number; totalApprovedDoctors: number; activeAppointments: number; totalRevenue: number; paidAppointments: number; monthlyAppointments: { month: string; appointments: number }[]; topSpecialties: { specialty: string; appointments: number }[] };
+type AdminAnalytics = { totalUsers: number; totalApprovedDoctors: number; activeAppointments: number; totalRevenue: number; paidAppointments: number; monthlyAppointments: { month: string; appointments: number }[]; topSpecialties: { specialty: string; appointments: number }[]; paidAppointmentsByDoctor: { doctorId: string; name: string; specialty: string; status: string; paidAppointments: number }[] };
 type DoctorApplication = { _id: string; user: { name: string; email: string; phone?: string } | string; specialty: string; qualifications: string[]; registrationNumber: string; consultationFee: number; location: { city: string; address: string }; clinicName?: string; status: "Pending" | "Approved" | "Rejected" | "Suspended"; isVerified: boolean; createdAt: string; department?: { name: string } };
 const statuses = ["Pending", "Approved", "Rejected", "Suspended"] as const;
 
@@ -54,6 +54,21 @@ export function AdminOverview() {
       </CardHeader>
       <CardContent>
         <div className="grid gap-3 sm:grid-cols-3">{[{ label: "Active users", value: analytics?.totalUsers, icon: Users }, { label: "Approved doctors", value: analytics?.totalApprovedDoctors, icon: UserRoundCheck }, { label: "Active appointments", value: analytics?.activeAppointments, icon: ShieldCheck }].map(({ label, value, icon: Icon }) => <div className="rounded-xl border bg-background p-4" key={label}><p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon aria-hidden="true" className="size-4 text-primary" />{label}</p><p className="mt-2 text-2xl font-semibold">{loading ? "—" : (value ?? 0).toLocaleString()}</p></div>)}</div>
+      </CardContent>
+    </Card>
+    <Card>
+      <CardHeader className="flex-row items-center justify-between gap-4">
+        <div><CardTitle>Top specialists</CardTitle><CardDescription>Ranked by verified paid appointments.</CardDescription></div>
+        <span className="grid size-10 place-items-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400"><Award aria-hidden="true" className="size-5" /></span>
+      </CardHeader>
+      <CardContent>
+        {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading specialist rankings…</p> : (() => {
+          const topSpecialists = (analytics?.paidAppointmentsByDoctor || []).filter((doctor) => doctor.status === "Approved" && doctor.paidAppointments > 0).slice(0, 3);
+          return topSpecialists.length ? <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{topSpecialists.map((doctor, index) => <li key={doctor.doctorId} className="rounded-xl border bg-background p-4">
+            <div className="flex items-center justify-between gap-3"><Badge variant={index === 0 ? "success" : "outline"}>#{index + 1} standing</Badge><span className="text-xs font-medium text-muted-foreground">{doctor.paidAppointments.toLocaleString()} paid {doctor.paidAppointments === 1 ? "appointment" : "appointments"}</span></div>
+            <h3 className="mt-3 font-semibold">{doctor.name}</h3><p className="mt-1 text-sm text-muted-foreground">{doctor.specialty}</p>
+          </li>)}</ol> : <p className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">No verified paid appointments to rank yet.</p>;
+        })()}
       </CardContent>
     </Card>
     <Card>
