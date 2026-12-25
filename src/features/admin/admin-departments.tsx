@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { requestAuth } from "@/lib/auth-client";
+import { showToast } from "@/lib/toast";
 import type { DepartmentSummary } from "@/types/directory";
 
 export function AdminDepartments() {
@@ -20,7 +21,6 @@ export function AdminDepartments() {
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const result = await requestAuth<DepartmentSummary[]>("departments", { method: "GET" });
@@ -42,7 +42,6 @@ export function AdminDepartments() {
     event.preventDefault();
     setPending(true);
     setError(null);
-    setNotice(null);
     const result = await requestAuth<DepartmentSummary>("departments", {
       method: "POST",
       body: JSON.stringify({ name: name.trim(), ...(description.trim() ? { description: description.trim() } : {}) }),
@@ -50,10 +49,10 @@ export function AdminDepartments() {
     if (result.success) {
       setName("");
       setDescription("");
-      setNotice(`${result.data.name} was added.`);
+      showToast(`${result.data.name} was added.`);
       await load();
     } else {
-      setError(result.message);
+      showToast(result.message, "error");
     }
     setPending(false);
   }
@@ -63,23 +62,21 @@ export function AdminDepartments() {
     setEditName(department.name);
     setEditDescription(department.description ?? "");
     setError(null);
-    setNotice(null);
   }
 
   async function saveDepartment(event: FormEvent<HTMLFormElement>, department: DepartmentSummary) {
     event.preventDefault();
     setPending(true);
     setError(null);
-    setNotice(null);
     const result = await requestAuth<DepartmentSummary>(`departments/${encodeURIComponent(department._id)}`, {
       method: "PATCH",
       body: JSON.stringify({ name: editName.trim(), description: editDescription.trim() }),
     });
     if (result.success) {
       setEditingId(null);
-      setNotice(`${result.data.name} was updated.`);
+      showToast(`${result.data.name} was updated.`);
       await load();
-    } else setError(result.message);
+    } else showToast(result.message, "error");
     setPending(false);
   }
 
@@ -87,13 +84,12 @@ export function AdminDepartments() {
     if (!removingDepartment) return;
     setPending(true);
     setError(null);
-    setNotice(null);
     const result = await requestAuth<DepartmentSummary>(`departments/${encodeURIComponent(removingDepartment._id)}`, { method: "DELETE" });
     if (result.success) {
-      setNotice(`${removingDepartment.name} was removed from available departments.`);
+      showToast(`${removingDepartment.name} was removed from available departments.`);
       setRemovingDepartment(null);
       await load();
-    } else setError(result.message);
+    } else showToast(result.message, "error");
     setPending(false);
   }
 
@@ -104,7 +100,6 @@ export function AdminDepartments() {
     </CardHeader>
     <CardContent className="space-y-5">
       {error && <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
-      {notice && <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-800 dark:text-emerald-200" role="status">{notice}</p>}
       <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(event) => void createDepartment(event)}>
         <label className="grid gap-1.5 text-sm font-medium">Department name<Input maxLength={100} minLength={2} onChange={(event) => setName(event.target.value)} placeholder="e.g. Cardiology" required value={name} /></label>
         <label className="grid gap-1.5 text-sm font-medium">Description (optional)<Input maxLength={1000} onChange={(event) => setDescription(event.target.value)} placeholder="Short department description" value={description} /></label>

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { requestAuth } from "@/lib/auth-client";
+import { showToast } from "@/lib/toast";
 
 type ManagedUser = { _id: string; name: string; email: string; role: UserRole; phone?: string; isActive: boolean; createdAt: string };
 type UsersResponse = { users: ManagedUser[]; pagination: { page: number; limit: number; total: number; totalPages: number } };
@@ -26,7 +27,6 @@ export function AdminUserManagement() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async (requestedPage = page) => {
     const query = new URLSearchParams({ page: String(requestedPage), limit: "25" });
@@ -53,12 +53,12 @@ export function AdminUserManagement() {
   }, [load, page]);
 
   async function update(account: ManagedUser, change: { role?: UserRole; isActive?: boolean }) {
-    setBusyId(account._id); setError(null); setNotice(null);
+    setBusyId(account._id); setError(null);
     const result = await requestAuth<{ user: ManagedUser }>(`users/${account._id}/admin`, { method: "PATCH", body: JSON.stringify(change) });
     if (result.success) {
-      setNotice(`${result.data.user.name}’s account was updated.`);
+      showToast(`${result.data.user.name}’s account was updated.`);
       await load();
-    } else setError(result.message);
+    } else showToast(result.message, "error");
     setBusyId(null);
   }
 
@@ -74,7 +74,6 @@ export function AdminUserManagement() {
     </CardHeader>
     <CardContent>
       {error && <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
-      {notice && <p role="status" className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm">{notice}</p>}
       {data && !loading && <p className="mb-3 text-xs text-muted-foreground">{data.pagination.total.toLocaleString()} account{data.pagination.total === 1 ? "" : "s"} found</p>}
       {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading user accounts…</p> : data?.users.length ? <div className="space-y-3">{data.users.map((account) => {
         const self = account._id === currentUser?.id;

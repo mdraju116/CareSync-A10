@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { requestAuth } from "@/lib/auth-client";
 import { downloadPrescriptionDocument, type PrescriptionDocumentRecord } from "@/lib/prescription-document";
+import { showToast } from "@/lib/toast";
 import { cn, formatDoctorName } from "@/lib/utils";
 import type { PatientReviewSummary } from "@/types/reviews";
 
@@ -53,7 +54,6 @@ export function PatientAppointments() {
   const [error, setError] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<PatientAppointment | null>(null);
   const [cancelling, setCancelling] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [reviewTarget, setReviewTarget] = useState<PatientAppointment | null>(null);
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewComment, setReviewComment] = useState("");
@@ -84,22 +84,16 @@ export function PatientAppointments() {
     return () => window.clearTimeout(timer);
   }, [loadAppointments]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 4500);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
-
   async function cancelAppointment() {
     if (!cancelTarget) return;
     setCancelling(true);
     const result = await requestAuth<unknown>(`appointments/${cancelTarget._id}/cancel`, { method: "PATCH" });
     if (result.success) {
       setCancelTarget(null);
-      setToast({ message: "Appointment cancelled.", type: "success" });
+      showToast("Appointment cancelled.");
       await loadAppointments();
     } else {
-      setToast({ message: result.message, type: "error" });
+      showToast(result.message, "error");
     }
     setCancelling(false);
   }
@@ -120,9 +114,9 @@ export function PatientAppointments() {
     if (result.success) {
       setReviewedAppointmentIds((current) => new Set(current).add(reviewTarget._id));
       setReviewTarget(null);
-      setToast({ message: "Thanks for reviewing. This will show after admin approval.", type: "success" });
+      showToast("Thanks for reviewing. This will show after admin approval.");
     } else {
-      setToast({ message: result.message, type: "error" });
+      showToast(result.message, "error");
     }
     setSubmittingReview(false);
   }
@@ -131,7 +125,7 @@ export function PatientAppointments() {
     setPrescriptionDownloadId(appointment._id);
     const result = await requestAuth<PrescriptionDocumentRecord[] | PrescriptionDocumentRecord>(`appointments/${appointment._id}/prescription`, { method: "GET" });
     if (!result.success) {
-      setToast({ message: result.message, type: "error" });
+      showToast(result.message, "error");
     } else {
       const prescriptions = Array.isArray(result.data) ? result.data : [result.data];
       const patient = prescriptions[0]?.patient;
@@ -144,13 +138,12 @@ export function PatientAppointments() {
         patientName,
         prescriptions,
       });
-      setToast({ message: "Prescription downloaded.", type: "success" });
+      showToast("Prescription downloaded.");
     }
     setPrescriptionDownloadId(null);
   }
 
   return <div className="space-y-6">
-    {toast && <div role={toast.type === "error" ? "alert" : "status"} aria-live={toast.type === "error" ? "assertive" : "polite"} className={cn("fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border bg-card px-4 py-3 text-sm font-medium text-foreground shadow-lg", toast.type === "error" ? "border-destructive/40" : "border-emerald-500/30")}>{toast.message}</div>}
     <Card><CardHeader className="flex-row items-start justify-between gap-4"><div className="flex flex-col gap-1.5"><CardTitle className="inline-flex w-fit items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-primary"><CalendarClock aria-hidden="true" className="size-4" />Upcoming appointments</CardTitle><CardDescription>Your scheduled visits and their current status.</CardDescription></div><Badge aria-label={`${upcoming.length} upcoming appointments`} className="min-w-8 justify-center tabular-nums" variant="outline">{upcoming.length}</Badge></CardHeader><CardContent>
       {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading your appointments…</p> : upcoming.length ? <div className="space-y-3">{upcoming.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={setCancelTarget} cancelling={cancelling && cancelTarget?._id === appointment._id} onReview={openReview} reviewed={reviewedAppointmentIds.has(appointment._id)} />)}</div> : <div className="rounded-xl border border-dashed p-6 text-center"><p className="font-medium">No upcoming appointments</p><p className="mt-1 text-sm text-muted-foreground">Book a visit with a specialist to see it here.</p><Link href="/doctors" className={buttonVariants({ variant: "outline", className: "mt-4" })}>Find a specialist</Link></div>}
     </CardContent></Card>

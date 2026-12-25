@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requestAuth } from "@/lib/auth-client";
+import { showToast } from "@/lib/toast";
 
 type AdminAnalytics = { totalUsers: number; totalApprovedDoctors: number; activeAppointments: number; totalRevenue: number; paidAppointments: number; monthlyAppointments: { month: string; appointments: number }[]; topSpecialties: { specialty: string; appointments: number }[]; paidAppointmentsByDoctor: { doctorId: string; name: string; specialty: string; status: string; paidAppointments: number }[] };
 type DoctorApplication = { _id: string; user: { name: string; email: string; phone?: string } | string; specialty: string; qualifications: string[]; registrationNumber: string; consultationFee: number; location: { city: string; address: string }; clinicName?: string; status: "Pending" | "Approved" | "Rejected" | "Suspended"; isVerified: boolean; createdAt: string; department?: { name: string } };
@@ -18,7 +19,6 @@ export function AdminOverview() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [analyticsResult, applicationsResult] = await Promise.all([
@@ -36,16 +36,15 @@ export function AdminOverview() {
   }, [load]);
 
   async function updateApplication(doctor: DoctorApplication, operation: "status" | "verification", value: string | boolean) {
-    setBusyId(doctor._id); setError(null); setNotice(null);
+    setBusyId(doctor._id); setError(null);
     const result = await requestAuth<DoctorApplication>(`doctors/${doctor._id}/${operation}`, { method: "PATCH", body: JSON.stringify(operation === "status" ? { status: value } : { isVerified: value }) });
-    if (result.success) { setNotice(operation === "status" ? `Application ${String(value).toLowerCase()}.` : `Verification badge ${value ? "enabled" : "removed"}.`); await load(); }
-    else setError(result.message);
+    if (result.success) { showToast(operation === "status" ? `Application ${String(value).toLowerCase()}.` : `Verification badge ${value ? "enabled" : "removed"}.`); await load(); }
+    else showToast(result.message, "error");
     setBusyId(null);
   }
 
   return <div className="space-y-6">
     {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
-    {notice && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-800 dark:text-emerald-200">{notice}</p>}
     <Card>
       <CardHeader>
         <span className="mb-2 grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><HeartPulse aria-hidden="true" className="size-5" /></span>

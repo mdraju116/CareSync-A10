@@ -64,7 +64,6 @@ export function AdminSupportRequests() {
       } : current);
       showToast("Support request closed.");
     } else {
-      setError(result.message);
       showToast(result.message, "error");
     }
     setBusyId(null);

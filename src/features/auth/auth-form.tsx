@@ -111,8 +111,6 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [fields, setFields] = useState<FormFields>(emptyFields);
   const [avatarImage, setAvatarImage] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
-  const [notice, setNotice] = useState("");
-  const [noticeType, setNoticeType] = useState<"error" | "success">("error");
   const [pending, setPending] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
   const [specialtyChoice, setSpecialtyChoice] = useState("");
@@ -150,12 +148,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const handleGoogleCredential = useCallback(async (response: GoogleCredentialResponse) => {
     if (!response.credential) return;
     setPending(true);
-    setNotice("");
     const result = await loginWithGoogle(response.credential);
     setPending(false);
     if (!result.success) {
-      setNoticeType("error");
-      setNotice(result.message);
       showToast(result.message, "error");
       return;
     }
@@ -191,8 +186,6 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   function updateField(field: keyof FormFields, value: string) {
     setFields((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
-    setNotice("");
-    setNoticeType("error");
   }
 
   function selectAvatar(file?: File) {
@@ -281,14 +274,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     event.preventDefault();
     const nextErrors = validate();
     setErrors(nextErrors);
-    setNoticeType("error");
     if (Object.keys(nextErrors).length > 0) {
-      setNotice(Object.values(nextErrors).join(" "));
+      showToast(Object.values(nextErrors).join(" "), "error");
       return;
     }
 
     setPending(true);
-    setNotice("");
     const result = isLogin
       ? await loginAccount(fields.email.trim(), fields.password)
       : await registerAccount({
@@ -313,7 +304,6 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         });
     if (!result.success) {
       setPending(false);
-      setNotice(result.message);
       showToast(result.message, "error");
       return;
     }
@@ -330,7 +320,6 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       const logoutResult = await logoutAccount();
       setPending(false);
       if (!logoutResult.success) {
-        setNotice("Your account was created, but we could not end the registration session. Please try signing out before you sign in.");
         showToast("Your account was created, but sign-in could not finish. Please try signing in.", "error");
         return;
       }
@@ -426,7 +415,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                     { value: "Operator" as const, title: "Doctor", description: "Create a doctor profile for review." },
                   ]).map((option) => (
                     <label className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors ${role === option.value ? "border-primary bg-primary/5" : "hover:bg-muted/60"}`} key={option.value}>
-                      <input checked={role === option.value} className="mt-1 accent-primary" disabled={pending} name="role" onChange={() => { setRole(option.value); setErrors({}); setNotice(""); }} type="radio" value={option.value} />
+                      <input checked={role === option.value} className="mt-1 accent-primary" disabled={pending} name="role" onChange={() => { setRole(option.value); setErrors({}); }} type="radio" value={option.value} />
                       <span><span className="block text-sm font-semibold">{option.title}</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">{option.description}</span></span>
                     </label>
                   ))}
@@ -532,7 +521,6 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
               </fieldset>
             )}
 
-            {notice && <p aria-live="polite" className={`rounded-lg px-3 py-2 text-sm ${noticeType === "success" ? "bg-secondary text-secondary-foreground" : "bg-destructive/10 text-destructive"}`} role={noticeType === "error" ? "alert" : "status"}>{notice}</p>}
             <Button aria-busy={pending} className="h-11 w-full gap-2" disabled={pending} size="lg" type="submit">
               {pending ? <><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />{isLogin ? "Signing in…" : "Creating account…"}</> : <>{isLogin ? "Sign in" : "Create account"}<ArrowRight aria-hidden="true" className="size-4" /></>}
             </Button>

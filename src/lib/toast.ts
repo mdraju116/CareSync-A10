@@ -1,5 +1,8 @@
+import { toast } from "sonner";
+
 export type ToastType = "success" | "error";
 
 export function showToast(message: string, type: ToastType = "success") {
-  window.dispatchEvent(new CustomEvent("caresync:toast", { detail: { message, type } }));
+  if (type === "error") toast.error(message);
+  else toast.success(message);
 }

@@ -61,7 +61,6 @@ export function AdminReviewRequests() {
       else await load(page);
       showToast(status === "Approved" ? "Review approved and published." : "Review rejected.");
     } else {
-      setError(result.message);
       showToast(result.message, "error");
     }
     setBusyId(null);

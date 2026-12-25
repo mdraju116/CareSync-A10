@@ -19,13 +19,11 @@ export function ContactForm() {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [ticket, setTicket] = useState<{ id: string; emailSent: boolean } | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    setError(null);
     setTicket(null);
 
     try {
@@ -38,7 +36,6 @@ export function ContactForm() {
       const result = await response.json() as ContactResponse;
       if (!response.ok || !result.success || !result.data) {
         const errorMessage = result.message || "We could not submit your support request. Please try again.";
-        setError(errorMessage);
         showToast(errorMessage, "error");
         return;
       }
@@ -49,7 +46,6 @@ export function ContactForm() {
       showToast(result.data.emailSent ? "Your support request was emailed successfully." : "Your request was saved, but its email could not be sent.", result.data.emailSent ? "success" : "error");
     } catch {
       const errorMessage = "We could not submit your support request. Please try again shortly.";
-      setError(errorMessage);
       showToast(errorMessage, "error");
     } finally {
       setBusy(false);
@@ -70,7 +66,6 @@ export function ContactForm() {
           <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">Message<textarea required minLength={10} maxLength={5000} value={message} onChange={(event) => setMessage(event.target.value)} className="min-h-36 rounded-lg border border-input bg-background p-3 text-sm" /></label>
           <div className="sm:col-span-2"><Button type="submit" disabled={busy} className="gap-2">{busy ? <LoaderCircle className="size-4 animate-spin" /> : <Send className="size-4" />}{busy ? "Sending…" : "Submit request"}</Button></div>
         </form>
-        {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
         {ticket && <p role="status" className={`mt-4 rounded-lg border p-3 text-sm ${ticket.emailSent ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>{ticket.emailSent ? "Request submitted and emailed." : "Request saved, but its notification email could not be sent."} Reference: {ticket.id}</p>}
       </CardContent>
     </Card>

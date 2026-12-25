@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { requestAuth } from "@/lib/auth-client";
+import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 type Slot = { _id: string; date: string; startTime: string; endTime: string; consultationFee: number; mode: "In-Person" | "Online"; isBooked: boolean; appointmentStatus?: "Pending" | "Confirmed" | "In-Progress" | "Completed" };
@@ -59,9 +60,8 @@ export function OperatorSchedule() {
   async function saveSlot(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
-    setError(null);
     if (consultationFee === null) {
-      setError("Add your consultation fee in Profile settings before saving availability.");
+      showToast("Add your consultation fee in Profile settings before saving availability.", "error");
       setSaving(false);
       return;
     }
@@ -73,19 +73,20 @@ export function OperatorSchedule() {
     if (result.success) {
       setForm(blankForm());
       setEditingId(null);
+      showToast(editingId ? "Availability updated." : "Availability added.");
       await loadSlots();
-    } else setError(result.message);
+    } else showToast(result.message, "error");
     setSaving(false);
   }
 
   async function deleteSlot(slot: Slot) {
-    setError(null);
     const result = await requestAuth<Slot>(`slots/${slot._id}`, { method: "DELETE" });
     if (result.success) {
       setSlots((current) => current.filter((item) => item._id !== slot._id));
       setDeleteId(null);
       if (editingId === slot._id) { setEditingId(null); setForm(blankForm()); }
-    } else { setError(result.message); setDeleteId(null); }
+      showToast("Availability removed.");
+    } else { showToast(result.message, "error"); setDeleteId(null); }
   }
 
   return <div className="space-y-6">

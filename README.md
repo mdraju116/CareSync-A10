@@ -49,7 +49,7 @@ The development server defaults to `http://localhost:3000`. Run typecheck, lint,
 | `/reviews` | Public | Paginated patient reviews from completed appointments |
 | `/departments` | Public | Active departments with links to filtered doctors |
 | `/login`, `/register` | Public | Patient and doctor account access |
-| `/dashboard/patient` | Patient | Upcoming and completed appointment history, completed visit prescription downloads, payment history, invoices, saved specialists, and booking analytics |
+| `/dashboard/patient` | Patient | Upcoming and completed appointment history, prescription downloads for completed online appointments, payment history, invoices, saved specialists, and booking analytics |
 | `/dashboard/operator` | Doctor | Available and booked slot management, appointment rescheduling, upcoming and completed patient visits, consultation notes, prescriptions, downloadable prescriptions for completed online visits, payment history, and analytics |
 | `/dashboard/operator/reviews` | Doctor | Approved patient reviews and rating summary for the signed-in doctor |
 | `/dashboard/admin` | Admin | Doctor application review, verification, user accounts, transaction audit, analytics, and top specialist rankings by verified paid appointments |
@@ -66,10 +66,10 @@ Public server-rendered reads use `getApiData` from `src/lib/api-client.ts`. Brow
 
 The backend uses the roles `User` (patient), `Operator` (doctor), and `Admin` (administrator). Relevant private API routes include:
 
-- Patient appointments: `GET /appointments/my/upcoming`, `GET /appointments/my/completed`, and `GET /appointments/my/cancelled`. A booking is confirmed after successful payment verification. Patients can cancel pending or confirmed appointments with `PATCH /appointments/:appointmentId/cancel`; cancellation releases the slot but does not issue a payment refund.
+- Patient appointments: `GET /appointments/my/upcoming`, `GET /appointments/my/completed`, and `GET /appointments/my/cancelled`. A booking is confirmed after successful payment verification. Patients can view cancellation history; patient appointment cancellation is not available. Doctors reschedule confirmed appointments from My Patients.
 - Patient payments: `GET /payments/my` for payment history and invoices; `POST /payments/initiate` starts SSLCommerz checkout.
 - Operator availability: `GET /slots/me`, `POST /slots`, `PATCH /slots/:slotId`, and `DELETE /slots/:slotId`. The private slot list includes each booked slot's appointment status.
-- Operator appointments: `GET /appointments/operator/queue` returns upcoming and completed visits. Doctors can reschedule confirmed visits with `PATCH /appointments/:appointmentId/reschedule`; progress, attendance, consultation, and prescription routes manage visits. Completed online visit cards support downloading the doctor's saved prescriptions.
+- Operator appointments: `GET /appointments/operator/queue` returns upcoming and completed visits. Doctors can reschedule confirmed visits with `PATCH /appointments/:appointmentId/reschedule`; progress, attendance, consultation, and prescription routes manage visits. Doctors can issue up to two prescriptions per active or completed consultation, each with multiple medicines. Patient and doctor appointment cards offer prescription downloads for completed online visits.
 - Consultation records: doctors save notes with PATCH /appointments/:appointmentId/consultation and upload PDF/JPG/JPEG/PNG attachments (up to 4 MB each) with POST /appointments/:appointmentId/consultation/attachments. The owning doctor can download attachments with GET and remove them with DELETE on /appointments/:appointmentId/consultation/attachments/:attachmentId; patient appointment responses omit notes and attachment metadata.
 - Reviews: patients can submit one 1–5 star review per completed appointment with `POST /reviews`; reviews remain private until approved. `GET /reviews/my` identifies appointments already reviewed. Public review listings use paginated `GET /reviews` or `GET /reviews/doctor/:doctorId`.
 - Review moderation: admins load pending reviews with `GET /reviews/admin/requests` and approve or reject with `PATCH /reviews/admin/:reviewId/status`.

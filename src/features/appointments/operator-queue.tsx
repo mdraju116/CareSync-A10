@@ -78,8 +78,6 @@ export function OperatorQueue() {
   const [selectedSlotId, setSelectedSlotId] = useState("");
   const [rescheduledIds, setRescheduledIds] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const upcoming = queue.filter((item) => item.status !== "Completed");
   const completed = queue.filter((item) => item.status === "Completed");
 
@@ -108,28 +106,22 @@ export function OperatorQueue() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 4500);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
-
   async function mutate(item: QueueItem, path: string, body: unknown, successMessage: string, refresh = true) {
-    setBusyId(item._id); setError(null); setNotice(null);
+    setBusyId(item._id);
     const result = await requestAuth<unknown>(`appointments/${item._id}/${path}`, { method: "PATCH", body: JSON.stringify(body) });
-    if (result.success) { setNotice(successMessage); if (refresh) await loadQueue(); }
-    else setError(result.message);
+    if (result.success) { showToast(successMessage); if (refresh) await loadQueue(); }
+    else showToast(result.message, "error");
     setBusyId(null);
   }
 
   async function markAttendedAndComplete(item: QueueItem) {
-    setBusyId(item._id); setError(null); setNotice(null);
+    setBusyId(item._id);
     const attendanceResult = await requestAuth<unknown>(`appointments/${item._id}/attendance`, {
       method: "PATCH",
       body: JSON.stringify({ attendance: "Attended" }),
     });
     if (!attendanceResult.success) {
-      setError(attendanceResult.message);
+      showToast(attendanceResult.message, "error");
       setBusyId(null);
       return;
     }
@@ -139,7 +131,7 @@ export function OperatorQueue() {
       body: JSON.stringify({ status: "In-Progress" }),
     });
     if (!startResult.success) {
-      setError(startResult.message);
+      showToast(startResult.message, "error");
       await loadQueue();
       setBusyId(null);
       return;
@@ -150,13 +142,13 @@ export function OperatorQueue() {
       body: JSON.stringify({ status: "Completed" }),
     });
     if (!completeResult.success) {
-      setError(completeResult.message);
+      showToast(completeResult.message, "error");
       await loadQueue();
       setBusyId(null);
       return;
     }
 
-    setNotice("Attendance marked and appointment completed.");
+    showToast("Attendance marked and appointment completed.");
     await loadQueue();
     setBusyId(null);
   }
@@ -166,22 +158,22 @@ export function OperatorQueue() {
     setNotes(item.consultationNotes || "");
     if (panel === "prescription") setPrescription({ diagnosis: "", medications: [createMedicationForm()] });
     setSelectedFiles([]);
-    setError(null); setNotice(null);
+    setError(null);
   }
 
   async function openReschedule(item: QueueItem) {
-    setBusyId(item._id); setError(null); setNotice(null);
+    setBusyId(item._id);
     const result = await requestAuth<RescheduleSlot[]>("slots/me", { method: "GET" });
     if (!result.success) {
-      setError(result.message);
+      showToast(result.message, "error");
     } else {
       const currentMode = item.slot && typeof item.slot !== "string" ? item.slot.mode : null;
       if (!currentMode) {
-        setError("The appointment visit mode could not be determined. Refresh the queue and try again.");
+        showToast("The appointment visit mode could not be determined. Refresh the queue and try again.", "error");
       }
       const availableSlots = currentMode ? result.data.filter((slot) => !slot.isBooked && slot.mode === currentMode) : [];
       if (!availableSlots.length) {
-        if (currentMode) setToast(`No ${currentMode} slot available. Please add a ${currentMode} slot first.`);
+        if (currentMode) showToast(`No ${currentMode} slot available. Please add a ${currentMode} slot first.`, "error");
       } else {
         setRescheduleSlots(availableSlots);
         setSelectedSlotId(availableSlots[0]._id);
@@ -194,7 +186,7 @@ export function OperatorQueue() {
   async function rescheduleAppointment(event: FormEvent<HTMLFormElement>, item: QueueItem) {
     event.preventDefault();
     if (!selectedSlotId) return;
-    setBusyId(item._id); setError(null); setNotice(null);
+    setBusyId(item._id);
     const result = await requestAuth<unknown>(`appointments/${item._id}/reschedule`, {
       method: "PATCH",
       body: JSON.stringify({ slotId: selectedSlotId }),
@@ -208,24 +200,24 @@ export function OperatorQueue() {
       } catch {
         // The in-memory marker still works when browser storage is unavailable.
       }
-      setNotice("Appointment rescheduled. The existing appointment and payment remain in place.");
+      showToast("Appointment rescheduled. The existing appointment and payment remain in place.");
       setActivePanel(null);
       await loadQueue();
     } else {
-      setError(result.message);
+      showToast(result.message, "error");
     }
     setBusyId(null);
   }
 
   async function saveConsultation(event: FormEvent<HTMLFormElement>, item: QueueItem) {
     event.preventDefault();
-    setBusyId(item._id); setError(null); setNotice(null);
+    setBusyId(item._id);
     const result = await requestAuth<unknown>(`appointments/${item._id}/consultation`, {
       method: "PATCH",
       body: JSON.stringify({ consultationNotes: notes }),
     });
     if (!result.success) {
-      setError(result.message);
+      showToast(result.message, "error");
       setBusyId(null);
       return;
     }
@@ -236,7 +228,7 @@ export function OperatorQueue() {
       if (!contentType) {
         const message = `Consultation notes were saved, but ${file.name} has an unsupported file type.`;
         await loadQueue();
-        setError(message);
+        showToast(message, "error");
         setBusyId(null);
         return;
       }
@@ -251,7 +243,7 @@ export function OperatorQueue() {
         if (!uploadResult.success) {
           const message = `Consultation notes were saved, but ${file.name} could not be uploaded. ${uploadResult.message}`;
           await loadQueue();
-          setError(message);
+          showToast(message, "error");
           setBusyId(null);
           return;
         }
@@ -260,13 +252,13 @@ export function OperatorQueue() {
       } catch {
         const message = `Consultation notes were saved, but ${file.name} could not be read for upload.`;
         await loadQueue();
-        setError(message);
+        showToast(message, "error");
         setBusyId(null);
         return;
       }
     }
 
-    setNotice(uploadedCount ? "Consultation notes and attachments saved." : "Consultation notes saved.");
+    showToast(uploadedCount ? "Consultation notes and attachments saved." : "Consultation notes saved.");
     setSelectedFiles([]);
     setActivePanel(null);
     await loadQueue();
@@ -274,25 +266,25 @@ export function OperatorQueue() {
   }
 
   async function removeConsultationAttachment(item: QueueItem, attachment: ConsultationAttachment) {
-    setBusyId(item._id); setError(null); setNotice(null);
+    setBusyId(item._id);
     const attachmentId = attachment.url.split("/").pop();
     if (!attachmentId) {
-      setError("This attachment could not be identified. Refresh the queue and try again.");
+      showToast("This attachment could not be identified. Refresh the queue and try again.", "error");
       setBusyId(null);
       return;
     }
     const result = await requestAuth<unknown>(`appointments/${item._id}/consultation/attachments/${attachmentId}`, { method: "DELETE" });
     if (result.success) {
-      setNotice(`${attachment.fileName} removed.`);
+      showToast(`${attachment.fileName} removed.`);
       await loadQueue();
     } else {
-      setError(result.message);
+      showToast(result.message, "error");
     }
     setBusyId(null);
   }
 
   async function issuePrescription(event: FormEvent<HTMLFormElement>, item: QueueItem) {
-    event.preventDefault(); setBusyId(item._id); setError(null); setNotice(null);
+    event.preventDefault(); setBusyId(item._id);
     const result = await requestAuth<{ prescriptionCount: number }>(`appointments/${item._id}/prescription`, { method: "POST", body: JSON.stringify({ diagnosis: prescription.diagnosis, medications: prescription.medications.map(({ name, dosage, dosageUnit, customDosageUnit, frequency, time, duration, instructions }) => ({ name, dosage: formatDosage(dosage, dosageUnit, customDosageUnit), frequency: time ? `${frequency}, ${time}` : frequency, duration: `${duration} days`, ...(instructions ? { instructions } : {}) })) }) });
     if (result.success) {
       showToast(result.data.prescriptionCount < 2
@@ -301,7 +293,6 @@ export function OperatorQueue() {
       setPrescription({ diagnosis: "", medications: [createMedicationForm()] });
       setActivePanel(null);
     } else {
-      setError(result.message);
       showToast(result.message, "error");
     }
     setBusyId(null);
@@ -327,11 +318,10 @@ export function OperatorQueue() {
     setBusyId(null);
   }
 
-  return <div className="space-y-6">{toast && <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-amber-500/30 bg-card px-4 py-3 text-sm font-medium text-foreground shadow-lg">{toast}</div>}<Card>
+  return <div className="space-y-6"><Card>
     <CardHeader className="flex-row items-start justify-between gap-4"><div className="flex flex-col gap-1.5"><CardTitle className="inline-flex w-fit items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-primary"><CalendarClock aria-hidden="true" className="size-4" />Upcoming appointments</CardTitle><CardDescription>Manage scheduled visits, attendance and consultation records.</CardDescription></div><Badge aria-label={`${upcoming.length} upcoming appointments`} className="min-w-8 justify-center tabular-nums" variant="outline">{upcoming.length}</Badge></CardHeader>
     <CardContent>
       {error && <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
-      {notice && <p role="status" className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-800 dark:text-emerald-200">{notice}</p>}
       {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading patient queue…</p> : upcoming.length ? <div className="space-y-4">{upcoming.map((item) => {
         const patient = typeof item.patient === "string" ? null : item.patient;
         const mode = item.slot && typeof item.slot !== "string" ? item.slot.mode : null;
@@ -367,22 +357,21 @@ export function OperatorQueue() {
             <label className="grid gap-1.5 text-sm font-medium">Upload attachments<Input aria-label="Upload consultation attachments" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple onChange={(event) => {
               const files = Array.from(event.currentTarget.files || []);
               if (files.some((file) => !consultationContentType(file))) {
-                setError("Choose PDF, JPG, JPEG, or PNG files.");
+                showToast("Choose PDF, JPG, JPEG, or PNG files.", "error");
                 event.currentTarget.value = "";
                 return;
               }
               if (files.some((file) => file.size > maxConsultationAttachmentBytes)) {
-                setError("Each attachment must be 4 MB or smaller.");
+                showToast("Each attachment must be 4 MB or smaller.", "error");
                 event.currentTarget.value = "";
                 return;
               }
               if (files.length + (item.attachments?.length || 0) > 10) {
-                setError("An appointment can have up to 10 consultation attachments.");
+                showToast("An appointment can have up to 10 consultation attachments.", "error");
                 event.currentTarget.value = "";
                 return;
               }
               setSelectedFiles(files);
-              setError(null);
             }} /></label>
             <p className="text-xs text-muted-foreground">PDF, JPG, JPEG, or PNG. Up to 4 MB per file. Attachments are available only to you in the doctor workspace.</p>
             {selectedFiles.length > 0 && <ul aria-label="Selected consultation attachments" className="space-y-1 text-sm">{selectedFiles.map((file) => <li className="flex items-center gap-2 text-muted-foreground" key={file.name + file.lastModified}><Paperclip aria-hidden="true" className="size-3.5" />{file.name}<span className="text-xs">({(file.size / (1024 * 1024)).toFixed(2)} MB)</span></li>)}</ul>}
