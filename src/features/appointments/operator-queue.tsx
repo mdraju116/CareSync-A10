@@ -14,6 +14,10 @@ type RescheduleSlot = { _id: string; date: string; startTime: string; endTime: s
 type PrescriptionForm = { diagnosis: string; name: string; dosage: string; frequency: string; duration: string; instructions: string; notes: string };
 const rescheduledAppointmentsStorageKey = "caresync-rescheduled-appointments";
 
+function sortAppointmentsNewestFirst(appointments: QueueItem[]): QueueItem[] {
+  return [...appointments].sort((a, b) => b.date.localeCompare(a.date) || b.startTime.localeCompare(a.startTime));
+}
+
 export function OperatorQueue() {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -33,7 +37,7 @@ export function OperatorQueue() {
 
   const loadQueue = useCallback(async () => {
     const result = await requestAuth<QueueItem[]>("appointments/operator/queue", { method: "GET" });
-    if (result.success) { setQueue(result.data); setError(null); }
+    if (result.success) { setQueue(sortAppointmentsNewestFirst(result.data)); setError(null); }
     else setError(result.message);
     setLoading(false);
   }, []);

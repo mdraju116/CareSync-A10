@@ -29,6 +29,22 @@ function idOf(value: string | { _id: string }): string {
   return typeof value === "string" ? value : value._id;
 }
 
+function appointmentDate(transaction: OperatorTransaction): string {
+  return typeof transaction.appointment === "string" ? "" : transaction.appointment.date ?? "";
+}
+
+function appointmentTime(transaction: OperatorTransaction): string {
+  return typeof transaction.appointment === "string" ? "" : transaction.appointment.startTime ?? "";
+}
+
+function sortTransactionsByAppointmentDateNewestFirst(transactions: OperatorTransaction[]): OperatorTransaction[] {
+  return [...transactions].sort((a, b) =>
+    appointmentDate(b).localeCompare(appointmentDate(a)) ||
+    appointmentTime(b).localeCompare(appointmentTime(a)) ||
+    (b.paidAt || b.createdAt).localeCompare(a.paidAt || a.createdAt),
+  );
+}
+
 export function OperatorPaymentHistory() {
   const [data, setData] = useState<TransactionsResponse | null>(null);
   const [page, setPage] = useState(1);
@@ -39,7 +55,7 @@ export function OperatorPaymentHistory() {
     setLoading(true);
     const result = await requestAuth<TransactionsResponse>(`payments/operator?page=${requestedPage}&limit=25`, { method: "GET" });
     if (result.success) {
-      setData(result.data);
+      setData({ ...result.data, transactions: sortTransactionsByAppointmentDateNewestFirst(result.data.transactions) });
       setError(null);
     } else {
       setError(result.message);

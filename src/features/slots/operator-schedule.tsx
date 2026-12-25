@@ -18,6 +18,10 @@ function todayString() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
+function sortSlotsNewestFirst(slots: Slot[]): Slot[] {
+  return [...slots].sort((a, b) => b.date.localeCompare(a.date) || b.startTime.localeCompare(a.startTime));
+}
+
 export function OperatorSchedule() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [consultationFee, setConsultationFee] = useState<number | null>(null);
@@ -27,8 +31,8 @@ export function OperatorSchedule() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const availableSlots = slots.filter((slot) => !slot.isBooked);
-  const bookedSlots = slots.filter((slot) => slot.isBooked);
+  const availableSlots = sortSlotsNewestFirst(slots.filter((slot) => !slot.isBooked));
+  const bookedSlots = sortSlotsNewestFirst(slots.filter((slot) => slot.isBooked));
 
   const loadSlots = useCallback(async () => {
     const [result, doctor] = await Promise.all([

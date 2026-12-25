@@ -16,6 +16,10 @@ type PatientAppointment = { _id: string; doctor: DoctorSummary | string; slot?: 
 
 const statusVariant = { Pending: "warning", Confirmed: "success", "In-Progress": "default", Completed: "secondary", Cancelled: "outline" } as const;
 
+function sortAppointmentsNewestFirst(appointments: PatientAppointment[]): PatientAppointment[] {
+  return [...appointments].sort((a, b) => b.date.localeCompare(a.date) || b.startTime.localeCompare(a.startTime));
+}
+
 function doctorName(doctor: PatientAppointment["doctor"]): string {
   if (typeof doctor === "string") return "Your specialist";
   const userName = typeof doctor.user === "string" ? undefined : doctor.user?.name;
@@ -64,9 +68,9 @@ export function PatientAppointments() {
     if (!upcomingResult.success || !completedResult.success || !cancelledResult.success || !myReviewsResult.success) {
       setError(!upcomingResult.success ? upcomingResult.message : !completedResult.success ? completedResult.message : !cancelledResult.success ? cancelledResult.message : !myReviewsResult.success ? myReviewsResult.message : "Your appointments could not be loaded.");
     } else {
-      setUpcoming(upcomingResult.data);
-      setCompleted(completedResult.data);
-      setCancelled(cancelledResult.data);
+      setUpcoming(sortAppointmentsNewestFirst(upcomingResult.data));
+      setCompleted(sortAppointmentsNewestFirst(completedResult.data));
+      setCancelled(sortAppointmentsNewestFirst(cancelledResult.data));
       setReviewedAppointmentIds(new Set(myReviewsResult.data.map((review) => review.appointment)));
       setError(null);
     }
