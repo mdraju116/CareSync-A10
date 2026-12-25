@@ -19,23 +19,36 @@ export function SlotBookingButton({ slotId, doctorId }: { slotId: string; doctor
   const checkoutStorageKey = `caresync:checkout:${slotId}`;
 
   useEffect(() => {
+    let activeRequestFor: string | null = null;
     const abandonUnpaidCheckout = () => {
       const appointmentId = window.sessionStorage.getItem(checkoutStorageKey);
-      if (!appointmentId) return;
+      if (!appointmentId || activeRequestFor === appointmentId) return;
 
+      activeRequestFor = appointmentId;
       void requestAuth<{ abandoned: boolean }>(`payments/${appointmentId}/abandon`, { method: "POST" }).then((result) => {
         if (!result.success) {
+          activeRequestFor = null;
           setMessage(`We couldn't release the unpaid booking yet. ${result.message}`);
           return;
         }
+        activeRequestFor = null;
         window.sessionStorage.removeItem(checkoutStorageKey);
         setPendingAppointmentId((currentId) => currentId === appointmentId ? null : currentId);
       });
     };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") abandonUnpaidCheckout();
+    };
 
     window.addEventListener("pageshow", abandonUnpaidCheckout);
+    window.addEventListener("focus", abandonUnpaidCheckout);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     abandonUnpaidCheckout();
-    return () => window.removeEventListener("pageshow", abandonUnpaidCheckout);
+    return () => {
+      window.removeEventListener("pageshow", abandonUnpaidCheckout);
+      window.removeEventListener("focus", abandonUnpaidCheckout);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [checkoutStorageKey]);
 
   if (status === "loading") {
