@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { requestAuth } from "@/lib/auth-client";
-import { downloadPrescriptionDocument, type PrescriptionDocumentRecord } from "@/lib/prescription-document";
+import { openPrescriptionPrintWindow, printPrescriptionDocument, type PrescriptionDocumentRecord } from "@/lib/prescription-document";
 import { showToast } from "@/lib/toast";
 
 type Patient = { _id: string; name?: string; email?: string; phone?: string };
@@ -307,12 +307,19 @@ export function OperatorQueue() {
 
   async function downloadAppointmentPrescription(item: QueueItem, patientName: string) {
     setBusyId(item._id);
+    const printWindow = openPrescriptionPrintWindow();
+    if (!printWindow) {
+      showToast("Allow pop-ups to print or save the prescription.", "error");
+      setBusyId(null);
+      return;
+    }
     const result = await requestAuth<SavedPrescription[] | SavedPrescription>(`appointments/${item._id}/prescription`, { method: "GET" });
     if (!result.success) {
+      printWindow.close();
       showToast(result.message, "error");
     } else {
       const prescriptions = Array.isArray(result.data) ? result.data : [result.data];
-      downloadPrescriptionDocument({
+      printPrescriptionDocument(printWindow, {
         appointmentId: item._id,
         date: item.date,
         startTime: item.startTime,
@@ -320,7 +327,7 @@ export function OperatorQueue() {
         patientName,
         prescriptions,
       });
-      showToast("Prescription downloaded.");
+      showToast("Print dialog opened. Choose Save as PDF to download the prescription.");
     }
     setBusyId(null);
   }

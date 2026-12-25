@@ -28,75 +28,14 @@ type PrescriptionDocumentDetails = {
   prescriptions: PrescriptionDocumentRecord[];
 };
 
-const pageHeight = 842;
-type Color = [number, number, number];
-const ink: Color = [0.09, 0.17, 0.19];
-const muted: Color = [0.36, 0.44, 0.46];
-const teal: Color = [0.09, 0.66, 0.59];
-const paleTeal: Color = [0.92, 0.97, 0.96];
-const border: Color = [0.84, 0.89, 0.89];
-const white: Color = [1, 1, 1];
-
-function pdfSafe(value: string): string {
-  return value.normalize("NFKD").replace(/[^\x20-\x7E]/g, "?").replace(/[\\()]/g, "\\$&");
-}
-
-function wrapText(value: string, maxLength: number): string[] {
-  const result: string[] = [];
-  for (const paragraph of value.split(/\r?\n/)) {
-    const words = paragraph.split(/\s+/).filter(Boolean);
-    if (!words.length) {
-      result.push("");
-      continue;
-    }
-
-    let line = "";
-    for (const word of words) {
-      if (word.length > maxLength) {
-        if (line) result.push(line);
-        line = "";
-        for (let start = 0; start < word.length; start += maxLength) result.push(word.slice(start, start + maxLength));
-      } else if (!line) line = word;
-      else if (`${line} ${word}`.length <= maxLength) line += ` ${word}`;
-      else {
-        result.push(line);
-        line = word;
-      }
-    }
-    if (line) result.push(line);
-  }
-  return result;
-}
-
-function fillRect(commands: string[], x: number, top: number, width: number, height: number, color: Color): void {
-  commands.push(`q ${color.join(" ")} rg ${x} ${pageHeight - top - height} ${width} ${height} re f Q`);
-}
-
-function strokeRect(commands: string[], x: number, top: number, width: number, height: number, color: Color): void {
-  commands.push(`q ${color.join(" ")} RG 0.8 w ${x} ${pageHeight - top - height} ${width} ${height} re S Q`);
-}
-
-function drawLine(commands: string[], x1: number, top1: number, x2: number, top2: number, color: Color, width = 1): void {
-  commands.push(`q ${color.join(" ")} RG ${width} w ${x1} ${pageHeight - top1} m ${x2} ${pageHeight - top2} l S Q`);
-}
-
-function drawText(commands: string[], x: number, top: number, value: string, size: number, color: Color, bold = false): void {
-  commands.push(`BT ${color.join(" ")} rg /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x} ${pageHeight - top - size} Tm (${pdfSafe(value)}) Tj ET`);
-}
-
-function drawTextLines(commands: string[], x: number, top: number, lines: string[], size: number, color: Color, bold = false, lineGap = 13): void {
-  lines.forEach((line, index) => drawText(commands, x, top + index * lineGap, line, size, color, bold));
-}
-
-function drawLogo(commands: string[]): void {
-  fillRect(commands, 40, 28, 38, 38, teal);
-  drawLine(commands, 47, 48, 52, 48, white, 2);
-  drawLine(commands, 52, 48, 56, 40, white, 2);
-  drawLine(commands, 56, 40, 61, 55, white, 2);
-  drawLine(commands, 61, 55, 65, 45, white, 2);
-  drawLine(commands, 65, 45, 71, 45, white, 2);
-  drawText(commands, 88, 32, "CareSync", 20, ink, true);
-  drawText(commands, 89, 56, "CONNECTED CARE", 7, muted, true);
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#39;",
+  })[character] ?? character);
 }
 
 function doctorDetails(record: PrescriptionDocumentRecord) {
@@ -111,134 +50,55 @@ function doctorDetails(record: PrescriptionDocumentRecord) {
   };
 }
 
-function createPageHeader(commands: string[], details: PrescriptionDocumentDetails, prescriptionIndex: number, pageWithinPrescription: number): number {
-  fillRect(commands, 0, 0, 612, 7, teal);
-  drawLogo(commands);
-
-  const doctor = doctorDetails(details.prescriptions[prescriptionIndex]);
-  const doctorLabel = doctor.doctorName ? (/^dr\.?\s/i.test(doctor.doctorName) ? doctor.doctorName : `Dr. ${doctor.doctorName}`) : "CareSync doctor";
-  drawText(commands, 40, 82, doctorLabel, 11, ink, true);
-  const doctorLine = [doctor.specialty, doctor.registrationNumber ? `Reg. ${doctor.registrationNumber}` : ""].filter(Boolean).join(" | ");
-  if (doctorLine) drawTextLines(commands, 40, 99, wrapText(doctorLine, 48).slice(0, 2), 8, muted);
-
-  const clinicName = doctor.clinicName || "CareSync clinic";
-  drawTextLines(commands, 370, 31, wrapText(clinicName, 32).slice(0, 2), 11, ink, true);
-  const clinicAddress = [doctor.address, doctor.city].filter(Boolean).join(", ");
-  if (clinicAddress) drawTextLines(commands, 370, 59, wrapText(clinicAddress, 40).slice(0, 3), 8, muted);
-  drawLine(commands, 40, 127, 572, 127, border);
-
-  fillRect(commands, 40, 143, 532, 88, paleTeal);
-  drawText(commands, 56, 157, "PATIENT", 8, muted, true);
-  drawTextLines(commands, 56, 174, wrapText(details.patientName, 33).slice(0, 2), 14, ink, true);
-  drawText(commands, 340, 157, "APPOINTMENT", 8, muted, true);
-  drawText(commands, 340, 174, `${details.date} | ${details.startTime}-${details.endTime}`, 10, ink, true);
-  drawTextLines(commands, 340, 193, wrapText(`Reference: ${details.appointmentId}`, 38).slice(0, 2), 8, muted);
-  drawText(commands, 40, 249, "DIAGNOSIS", 8, muted, true);
-  fillRect(commands, 40, 264, 532, 54, white);
-  strokeRect(commands, 40, 264, 532, 54, border);
-  drawTextLines(commands, 56, 281, wrapText(details.prescriptions[prescriptionIndex].diagnosis, 78).slice(0, 2), 12, ink, true);
-
-  drawText(commands, 40, 337, `PRESCRIPTION ${prescriptionIndex + 1} OF ${details.prescriptions.length}`, 9, teal, true);
-  if (pageWithinPrescription > 1) drawText(commands, 420, 337, `CONTINUED - PAGE ${pageWithinPrescription}`, 8, muted, true);
-  fillRect(commands, 40, 358, 532, 28, ink);
-  drawText(commands, 52, 367, "MEDICINE", 8, white, true);
-  drawText(commands, 264, 367, "DOSAGE", 8, white, true);
-  drawText(commands, 344, 367, "FREQUENCY AND TIME", 8, white, true);
-  drawText(commands, 492, 367, "DURATION", 8, white, true);
-  return 398;
+function dynamicText(value?: string, className = ""): string {
+  return value ? `<span class="${className}" lang="bn" dir="auto">${escapeHtml(value)}</span>` : "";
 }
 
-function drawMedicationRow(commands: string[], top: number, medicine: PrescriptionDocumentRecord["medications"][number]): number {
-  const nameLines = wrapText(medicine.name, 30);
-  const dosageLines = wrapText(medicine.dosage, 13);
-  const frequencyLines = wrapText(medicine.frequency, 20);
-  const durationLines = wrapText(medicine.duration, 12);
-  const instructionLines = medicine.instructions ? wrapText(`Instructions: ${medicine.instructions}`, 88) : [];
-  const mainLineCount = Math.max(nameLines.length, dosageLines.length, frequencyLines.length, durationLines.length, 1);
-  const height = Math.max(61, 28 + mainLineCount * 12 + (instructionLines.length ? 12 + instructionLines.length * 11 : 0));
-  fillRect(commands, 40, top, 532, height, paleTeal);
-  strokeRect(commands, 40, top, 532, height, border);
-  drawTextLines(commands, 52, top + 12, nameLines, 9, ink, true, 12);
-  drawTextLines(commands, 264, top + 12, dosageLines, 8, ink, false, 12);
-  drawTextLines(commands, 344, top + 12, frequencyLines, 8, ink, false, 12);
-  drawTextLines(commands, 492, top + 12, durationLines, 8, ink, false, 12);
-  if (instructionLines.length) drawTextLines(commands, 52, top + 34 + mainLineCount * 12, instructionLines, 8, muted, false, 11);
-  return height;
+function renderPrescriptionPage(details: PrescriptionDocumentDetails, prescription: PrescriptionDocumentRecord, index: number): string {
+  const doctor = doctorDetails(prescription);
+  const doctorName = doctor.doctorName ? (/^dr\.?\s/i.test(doctor.doctorName) ? doctor.doctorName : `Dr. ${doctor.doctorName}`) : "CareSync doctor";
+  const address = [doctor.address, doctor.city].filter(Boolean).join(", ");
+  const medicines = prescription.medications.map((medicine) => `<tr>
+    <td><strong>${dynamicText(medicine.name)}</strong>${medicine.instructions ? `<div class="instructions">Instructions: ${dynamicText(medicine.instructions)}</div>` : ""}</td>
+    <td>${dynamicText(medicine.dosage)}</td>
+    <td>${dynamicText(medicine.frequency)}</td>
+    <td>${dynamicText(medicine.duration)}</td>
+  </tr>`).join("");
+
+  return `<section class="prescription-page">
+    <header class="topline"></header>
+    <div class="brand-row">
+      <div class="brand"><span class="logo" aria-hidden="true">♡</span><div><b>CareSync</b><small>CONNECTED CARE</small></div></div>
+      <div class="clinic"><strong>${dynamicText(doctor.clinicName || "CareSync clinic")}</strong>${address ? `<span>${dynamicText(address)}</span>` : ""}</div>
+    </div>
+    <div class="doctor-row"><div><strong>${dynamicText(doctorName)}</strong><span>${dynamicText([doctor.specialty, doctor.registrationNumber ? `Reg. ${doctor.registrationNumber}` : ""].filter(Boolean).join(" | "))}</span></div></div>
+    <div class="patient-card">
+      <div><small>PATIENT</small><strong>${dynamicText(details.patientName)}</strong></div>
+      <div><small>APPOINTMENT</small><strong>${escapeHtml(`${details.date} | ${details.startTime}-${details.endTime}`)}</strong><span>Reference: ${escapeHtml(details.appointmentId)}</span></div>
+    </div>
+    <div class="label">DIAGNOSIS</div>
+    <div class="diagnosis">${dynamicText(prescription.diagnosis)}</div>
+    <div class="section-heading">PRESCRIPTION ${index + 1} OF ${details.prescriptions.length}</div>
+    <table><thead><tr><th>MEDICINE</th><th>DOSAGE</th><th>FREQUENCY AND TIME</th><th>DURATION</th></tr></thead><tbody>${medicines}</tbody></table>
+    ${prescription.notes ? `<p class="notes"><b>Notes:</b> ${dynamicText(prescription.notes)}</p>` : ""}
+    <footer><strong>CareSync | Specialist care, connected.</strong><span>Keep this prescription with your health records. Contact your doctor with questions.</span></footer>
+  </section>`;
 }
 
-function drawFooter(commands: string[], pageNumber: number, pageCount: number): void {
-  drawLine(commands, 40, 800, 572, 800, border);
-  drawText(commands, 40, 811, "CareSync | Specialist care, connected.", 8, ink, true);
-  drawText(commands, 40, 825, "Keep this prescription with your health records. Contact your doctor with questions.", 7, muted);
-  drawText(commands, 535, 811, `${pageNumber}/${pageCount}`, 8, muted, true);
+export function openPrescriptionPrintWindow(): Window | null {
+  return window.open("", "_blank");
 }
 
-function buildPrescriptionPdf(details: PrescriptionDocumentDetails): string {
-  const pages: string[][] = [];
-  details.prescriptions.forEach((prescription, prescriptionIndex) => {
-    let pageWithinPrescription = 1;
-    let commands: string[] = [];
-    let top = createPageHeader(commands, details, prescriptionIndex, pageWithinPrescription);
-    pages.push(commands);
-    for (const medication of prescription.medications) {
-      const probe: string[] = [];
-      const rowHeight = drawMedicationRow(probe, top, medication);
-      if (top + rowHeight > 785) {
-        pageWithinPrescription += 1;
-        commands = [];
-        top = createPageHeader(commands, details, prescriptionIndex, pageWithinPrescription);
-        pages.push(commands);
-      }
-      top += drawMedicationRow(commands, top, medication);
-    }
-    if (prescription.notes) {
-      const noteLines = wrapText(`Notes: ${prescription.notes}`, 86);
-      if (top + 22 + noteLines.length * 11 > 785) {
-        pageWithinPrescription += 1;
-        commands = [];
-        top = createPageHeader(commands, details, prescriptionIndex, pageWithinPrescription);
-        pages.push(commands);
-      }
-      drawTextLines(commands, 48, top + 10, noteLines, 8, muted, false, 11);
-    }
-  });
-  pages.forEach((commands, index) => drawFooter(commands, index + 1, pages.length));
-
-  const regularFontId = 3 + pages.length * 2;
-  const boldFontId = regularFontId + 1;
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    `<< /Type /Pages /Kids [${pages.map((_, index) => `${3 + index * 2} 0 R`).join(" ")}] /Count ${pages.length} >>`,
-  ];
-  pages.forEach((commands, index) => {
-    const pageId = 3 + index * 2;
-    const contentId = pageId + 1;
-    const stream = commands.join("\n");
-    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 ${regularFontId} 0 R /F2 ${boldFontId} 0 R >> >> /Contents ${contentId} 0 R >>`);
-    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-  });
-  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-  objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
-
-  let pdf = "%PDF-1.4\n";
-  const offsets = [0];
-  objects.forEach((object, index) => {
-    offsets.push(pdf.length);
-    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
-  });
-  const xrefOffset = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (const offset of offsets.slice(1)) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
-  return pdf;
-}
-
-export function downloadPrescriptionDocument(details: PrescriptionDocumentDetails): void {
-  const pdf = buildPrescriptionPdf(details);
-  const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
-  const link = window.document.createElement("a");
-  link.href = url;
-  link.download = `caresync-prescription-${details.appointmentId.replace(/[^a-zA-Z0-9-]/g, "-")}.pdf`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+export function printPrescriptionDocument(target: Window, details: PrescriptionDocumentDetails): void {
+  const pages = details.prescriptions.map((prescription, index) => renderPrescriptionPage(details, prescription, index)).join("");
+  target.document.open();
+  target.document.write(`<!doctype html>
+    <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>CareSync prescription</title><style>
+      *{box-sizing:border-box}html,body{margin:0;padding:0;color:#172c30;font-family:Arial,"Noto Sans Bengali",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      body{background:#eef3f2}.prescription-page{width:8.5in;min-height:11in;margin:18px auto;padding:.38in .42in .55in;background:#fff;position:relative;page-break-after:always;break-after:page;display:flex;flex-direction:column}
+      .prescription-page:last-child{page-break-after:auto;break-after:auto}.topline{height:7px;background:#17a897;position:absolute;left:0;right:0;top:0}.brand-row{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;padding-top:8px}.brand{display:flex;align-items:center;gap:12px}.logo{width:38px;height:38px;background:#17a897;border-radius:3px;color:#fff;display:grid;place-items:center;font-size:27px}.brand b{display:block;font-size:20px;line-height:1.05}.brand small{display:block;margin-top:4px;color:#607174;font-size:7px;font-weight:bold;letter-spacing:.06em}.clinic{text-align:right;max-width:46%;font-size:11px}.clinic strong,.clinic span{display:block}.clinic span{margin-top:5px;color:#607174;font-size:8px}.doctor-row{margin-top:15px;padding-bottom:16px;border-bottom:1px solid #d6e1e0}.doctor-row strong,.doctor-row span{display:block}.doctor-row strong{font-size:11px}.doctor-row span{margin-top:4px;color:#607174;font-size:8px}.patient-card{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px;padding:14px 16px;background:#ebf6f4;border-radius:4px}.patient-card small,.patient-card strong,.patient-card span{display:block}.patient-card small,.label{font-size:8px;color:#607174;font-weight:bold;letter-spacing:.04em}.patient-card strong{margin-top:7px;font-size:13px}.patient-card span{margin-top:5px;color:#607174;font-size:8px;overflow-wrap:anywhere}.label{margin-top:18px}.diagnosis{min-height:54px;margin-top:7px;border:1px solid #d6e1e0;padding:12px 16px;font-size:12px;font-weight:bold}.section-heading{margin:16px 0 9px;color:#17a897;font-size:9px;font-weight:bold;letter-spacing:.03em}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8px}th{padding:9px 10px;background:#172c30;color:#fff;text-align:left;font-size:8px}th:nth-child(1){width:42%}th:nth-child(2){width:16%}th:nth-child(3){width:26%}th:nth-child(4){width:16%}td{padding:11px 10px;vertical-align:top;border:1px solid #d6e1e0;background:#ebf6f4;overflow-wrap:anywhere;line-height:1.5}td strong{font-size:9px}.instructions{margin-top:12px;color:#607174}.notes{padding:8px;font-size:9px;line-height:1.5}footer{margin-top:auto;padding-top:12px;border-top:1px solid #d6e1e0;display:flex;flex-direction:column;gap:4px;font-size:8px}footer span{color:#607174;font-size:7px}
+      @page{size:letter;margin:0} @media print{body{background:white}.prescription-page{margin:0;box-shadow:none}}
+    </style></head><body>${pages}<script>window.addEventListener('load',()=>{document.fonts.ready.then(()=>setTimeout(()=>window.print(),200))});</script></body></html>`);
+  target.document.close();
 }

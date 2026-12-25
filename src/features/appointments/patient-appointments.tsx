@@ -8,7 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { requestAuth } from "@/lib/auth-client";
-import { downloadPrescriptionDocument, type PrescriptionDocumentRecord } from "@/lib/prescription-document";
+import { openPrescriptionPrintWindow, printPrescriptionDocument, type PrescriptionDocumentRecord } from "@/lib/prescription-document";
 import { showToast } from "@/lib/toast";
 import { cn, formatDoctorName } from "@/lib/utils";
 import type { PatientReviewSummary } from "@/types/reviews";
@@ -133,14 +133,21 @@ export function PatientAppointments() {
 
   async function downloadPatientPrescription(appointment: PatientAppointment) {
     setPrescriptionDownloadId(appointment._id);
+    const printWindow = openPrescriptionPrintWindow();
+    if (!printWindow) {
+      showToast("Allow pop-ups to print or save the prescription.", "error");
+      setPrescriptionDownloadId(null);
+      return;
+    }
     const result = await requestAuth<PrescriptionDocumentRecord[] | PrescriptionDocumentRecord>(`appointments/${appointment._id}/prescription`, { method: "GET" });
     if (!result.success) {
+      printWindow.close();
       showToast(result.message, "error");
     } else {
       const prescriptions = Array.isArray(result.data) ? result.data : [result.data];
       const patient = prescriptions[0]?.patient;
       const patientName = patient && typeof patient !== "string" ? patient.name || "Patient" : "Patient";
-      downloadPrescriptionDocument({
+      printPrescriptionDocument(printWindow, {
         appointmentId: appointment._id,
         date: appointment.date,
         startTime: appointment.startTime,
@@ -148,7 +155,7 @@ export function PatientAppointments() {
         patientName,
         prescriptions,
       });
-      showToast("Prescription downloaded.");
+      showToast("Print dialog opened. Choose Save as PDF to download the prescription.");
     }
     setPrescriptionDownloadId(null);
   }
