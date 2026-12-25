@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Clock3, LoaderCircle, MapPin, RefreshCw, Star } from "lucide-react";
+import { CalendarDays, Clock3, Download, LoaderCircle, MapPin, RefreshCw, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { requestAuth } from "@/lib/auth-client";
+import { downloadPrescriptionDocument, type PrescriptionDocumentRecord } from "@/lib/prescription-document";
 import { cn, formatDoctorName } from "@/lib/utils";
 import type { PatientReviewSummary } from "@/types/reviews";
 
@@ -32,13 +33,13 @@ function doctorLocation(doctor: DoctorSummary): string | null {
   return [doctor.location.address, doctor.location.city].filter(Boolean).join(", ") || null;
 }
 
-function AppointmentCard({ appointment, onCancel, cancelling, onReview, reviewed }: { appointment: PatientAppointment; onCancel: (appointment: PatientAppointment) => void; cancelling: boolean; onReview: (appointment: PatientAppointment) => void; reviewed: boolean }) {
+function AppointmentCard({ appointment, onCancel, cancelling, onReview, reviewed, onDownloadPrescription, downloadingPrescription }: { appointment: PatientAppointment; onCancel: (appointment: PatientAppointment) => void; cancelling: boolean; onReview: (appointment: PatientAppointment) => void; reviewed: boolean; onDownloadPrescription?: (appointment: PatientAppointment) => void; downloadingPrescription?: boolean }) {
   const doctor = appointment.doctor;
   const location = typeof doctor === "string" ? null : doctorLocation(doctor);
   const department = typeof doctor === "string" || !doctor.department || typeof doctor.department === "string" ? null : doctor.department.name;
   const mode = appointment.slot && typeof appointment.slot !== "string" ? appointment.slot.mode : null;
   return <article className="rounded-xl border p-4 sm:p-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{formatDoctorName(doctorName(doctor))}</h3>{department && <p className="mt-1 text-sm text-muted-foreground">{department}</p>}</div><div className="flex flex-wrap items-center gap-2">{mode && <Badge variant={mode === "Online" ? "secondary" : "outline"}>{mode === "Online" ? "Online" : "In-person"}</Badge>}<Badge variant={statusVariant[appointment.status]}>{appointment.status}</Badge>{(appointment.status === "Pending" || appointment.status === "Confirmed") && <Button size="sm" variant="destructive" disabled={cancelling} onClick={() => onCancel(appointment)}>Cancel</Button>}{appointment.status === "Completed" && (reviewed ? <Badge variant="secondary">Reviewed</Badge> : <Button size="sm" variant="outline" onClick={() => onReview(appointment)}><Star aria-hidden="true" className="size-4" />Add review</Button>)}</div></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{formatDoctorName(doctorName(doctor))}</h3>{department && <p className="mt-1 text-sm text-muted-foreground">{department}</p>}</div><div className="flex flex-wrap items-center gap-2">{appointment.status === "Completed" && mode === "Online" && onDownloadPrescription && <Button type="button" size="sm" variant="outline" disabled={downloadingPrescription} aria-label={downloadingPrescription ? "Preparing prescription download" : "Download prescription"} onClick={() => onDownloadPrescription(appointment)}>{downloadingPrescription ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Download aria-hidden="true" className="size-4" />}Prescription</Button>}{mode && <Badge variant={mode === "Online" ? "secondary" : "outline"}>{mode === "Online" ? "Online" : "In-person"}</Badge>}<Badge variant={statusVariant[appointment.status]}>{appointment.status}</Badge>{(appointment.status === "Pending" || appointment.status === "Confirmed") && <Button size="sm" variant="destructive" disabled={cancelling} onClick={() => onCancel(appointment)}>Cancel</Button>}{appointment.status === "Completed" && (reviewed ? <Badge variant="secondary">Reviewed</Badge> : <Button size="sm" variant="outline" onClick={() => onReview(appointment)}><Star aria-hidden="true" className="size-4" />Add review</Button>)}</div></div>
     <div className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2"><p className="flex flex-wrap items-center gap-2"><CalendarDays aria-hidden="true" className="size-4 text-primary" />{appointment.date}{appointment.rescheduledAt && <span className="font-semibold text-red-600 dark:text-red-400">Rescheduled by doctor</span>}</p><p className="flex items-center gap-2"><Clock3 aria-hidden="true" className="size-4 text-primary" />{appointment.startTime}–{appointment.endTime}</p>{location && <p className="flex items-center gap-2"><MapPin aria-hidden="true" className="size-4 text-primary" />{location}</p>}<p>Consultation fee: ৳{appointment.consultationFee.toLocaleString()}</p></div>
   </article>;
 }
@@ -57,6 +58,7 @@ export function PatientAppointments() {
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewComment, setReviewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [prescriptionDownloadId, setPrescriptionDownloadId] = useState<string | null>(null);
 
   const loadAppointments = useCallback(async () => {
     const [upcomingResult, completedResult, cancelledResult, myReviewsResult] = await Promise.all([
@@ -125,6 +127,28 @@ export function PatientAppointments() {
     setSubmittingReview(false);
   }
 
+  async function downloadPatientPrescription(appointment: PatientAppointment) {
+    setPrescriptionDownloadId(appointment._id);
+    const result = await requestAuth<PrescriptionDocumentRecord[] | PrescriptionDocumentRecord>(`appointments/${appointment._id}/prescription`, { method: "GET" });
+    if (!result.success) {
+      setToast({ message: result.message, type: "error" });
+    } else {
+      const prescriptions = Array.isArray(result.data) ? result.data : [result.data];
+      const patient = prescriptions[0]?.patient;
+      const patientName = patient && typeof patient !== "string" ? patient.name || "Patient" : "Patient";
+      downloadPrescriptionDocument({
+        appointmentId: appointment._id,
+        date: appointment.date,
+        startTime: appointment.startTime,
+        endTime: appointment.endTime,
+        patientName,
+        prescriptions,
+      });
+      setToast({ message: "Prescription downloaded.", type: "success" });
+    }
+    setPrescriptionDownloadId(null);
+  }
+
   return <div className="space-y-6">
     {toast && <div role={toast.type === "error" ? "alert" : "status"} aria-live={toast.type === "error" ? "assertive" : "polite"} className={cn("fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border bg-card px-4 py-3 text-sm font-medium text-foreground shadow-lg", toast.type === "error" ? "border-destructive/40" : "border-emerald-500/30")}>{toast.message}</div>}
     <Card><CardHeader><CardTitle>Upcoming appointments</CardTitle><CardDescription>Your scheduled visits and their current status.</CardDescription></CardHeader><CardContent>
@@ -132,7 +156,7 @@ export function PatientAppointments() {
     </CardContent></Card>
     {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
     <Card><CardHeader><CardTitle>Completed appointments</CardTitle><CardDescription>Your previous completed consultations.</CardDescription></CardHeader><CardContent>
-      {loading ? <p className="text-sm text-muted-foreground">Loading visit history…</p> : completed.length ? <div className="space-y-3">{completed.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={setCancelTarget} cancelling={false} onReview={openReview} reviewed={reviewedAppointmentIds.has(appointment._id)} />)}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Completed visits will appear here.</p>}
+      {loading ? <p className="text-sm text-muted-foreground">Loading visit history…</p> : completed.length ? <div className="space-y-3">{completed.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={setCancelTarget} cancelling={false} onReview={openReview} reviewed={reviewedAppointmentIds.has(appointment._id)} onDownloadPrescription={downloadPatientPrescription} downloadingPrescription={prescriptionDownloadId === appointment._id} />)}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Completed visits will appear here.</p>}
       {!loading && error && <button type="button" onClick={() => void loadAppointments()} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mt-3")}><RefreshCw aria-hidden="true" className="mr-2 size-4" />Try again</button>}
     </CardContent></Card>
     <Card><CardHeader><CardTitle>Cancelled appointments</CardTitle><CardDescription>Visits you have cancelled.</CardDescription></CardHeader><CardContent>

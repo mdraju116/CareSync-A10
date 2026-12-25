@@ -46,6 +46,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     ...(user.role === "Admin" ? [{ href: "/dashboard/admin/transactions", label: "Transactions", icon: CircleDollarSign }] : []),
     ...(user.role === "Admin" ? [{ href: "/dashboard/admin/support", label: "Support requests", icon: LifeBuoy }] : []),
     ...(user.role === "Admin" ? [{ href: "/dashboard/admin/reviews", label: "Review requests", icon: Star }] : []),
+    ...(user.role === "Operator" ? [{ href: "/dashboard/operator/reviews", label: "Reviews", icon: Star }] : []),
     ...(user.role === "Operator" ? [{ href: "/dashboard/operator/my-slots", label: "My Slots", icon: CalendarDays }] : []),
     { href: "/dashboard/profile", label: "Profile settings", icon: Settings },
   ];

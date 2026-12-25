@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ChevronDown, LayoutDashboard, LogOut, Settings, UserRound, UsersRound } from "lucide-react";
+import { CalendarDays, ChevronDown, LogOut, Settings, UserRound, UsersRound } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/providers/auth-provider";
 import type { UserRole } from "@/types/auth";
@@ -92,7 +92,6 @@ export function AuthActions({ mobile = false }: { mobile?: boolean }) {
                 <p className="mt-1 truncate text-xs text-muted-foreground">{user.email}</p>
               </div>
             </div>
-            <AccountLink href={dashboardByRole[user.role]} icon={<LayoutDashboard aria-hidden="true" className="size-4 text-muted-foreground" />}>Dashboard</AccountLink>
             {user.role === "User" && <AccountLink href="/dashboard/patient/appointments" icon={<CalendarDays aria-hidden="true" className="size-4 text-muted-foreground" />}>My Appointments</AccountLink>}
             {user.role === "Operator" && <AccountLink href="/dashboard/operator/my-patient" icon={<UsersRound aria-hidden="true" className="size-4 text-muted-foreground" />}>Schedule Queue</AccountLink>}
             <AccountLink href="/dashboard/profile" icon={<Settings aria-hidden="true" className="size-4 text-muted-foreground" />}>Profile settings</AccountLink>
@@ -119,7 +118,6 @@ export function AuthActions({ mobile = false }: { mobile?: boolean }) {
             <span className="mt-0.5 inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">{roleLabel[user.role]}</span>
           </div>
         </div>
-        <MobileAccountLink href={dashboardByRole[user.role]} icon={<LayoutDashboard aria-hidden="true" className="size-4" />}>Dashboard</MobileAccountLink>
         {user.role === "User" && <MobileAccountLink href="/dashboard/patient/appointments" icon={<CalendarDays aria-hidden="true" className="size-4" />}>My Appointments</MobileAccountLink>}
         {user.role === "Operator" && <MobileAccountLink href="/dashboard/operator/my-patient" icon={<UsersRound aria-hidden="true" className="size-4" />}>Schedule Queue</MobileAccountLink>}
         <MobileAccountLink href="/dashboard/profile" icon={<Settings aria-hidden="true" className="size-4" />}>Profile settings</MobileAccountLink>

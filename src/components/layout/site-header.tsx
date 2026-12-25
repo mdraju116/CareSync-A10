@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { AuthActions } from "@/components/layout/auth-actions";
+import { useAuth } from "@/providers/auth-provider";
+import type { UserRole } from "@/types/auth";
 
 const navigation = [
   { href: "/", label: "Home" },
@@ -13,6 +15,12 @@ const navigation = [
   { href: "/departments", label: "Departments" },
   { href: "/ai-assistant", label: "AI health assistant" },
 ];
+
+const dashboardByRole: Record<UserRole, string> = {
+  User: "/dashboard/patient",
+  Operator: "/dashboard/operator",
+  Admin: "/dashboard/admin",
+};
 
 const resourceNavigation = [
   { href: "/#how-it-works", label: "How CareSync works" },
@@ -22,12 +30,15 @@ const resourceNavigation = [
 ];
 
 export function SiteHeader() {
+  const { user } = useAuth();
   const pathname = usePathname();
   const mobileMenuRef = useRef<HTMLDetailsElement>(null);
   const resourcesMenuRef = useRef<HTMLDivElement>(null);
   const resourcesTriggerRef = useRef<HTMLButtonElement>(null);
   const [resourcesOpen, setResourcesOpen] = useState(false);
-  const visibleNavigation = navigation;
+  const visibleNavigation = user
+    ? [...navigation, { href: dashboardByRole[user.role], label: "Dashboard" }]
+    : navigation;
 
   useEffect(() => {
     function closeOnOutsidePointer(event: PointerEvent) {
