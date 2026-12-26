@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Award, HeartPulse, LifeBuoy, LoaderCircle, RefreshCw, ShieldCheck, Star, Users, UserRound, UserRoundCheck } from "lucide-react";
+import { Award, CalendarDays, HeartPulse, LifeBuoy, LoaderCircle, RefreshCw, Star, Users, UserRound, UserRoundCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requestAuth } from "@/lib/auth-client";
 import { showToast } from "@/lib/toast";
 
-type AdminAnalytics = { totalUsers: number; totalApprovedDoctors: number; activeAppointments: number; totalRevenue: number; paidAppointments: number; monthlyAppointments: { month: string; appointments: number }[]; topSpecialties: { specialty: string; appointments: number }[]; paidAppointmentsByDoctor: { doctorId: string; name: string; specialty: string; status: string; paidAppointments: number }[] };
+type AdminAnalytics = { totalUsers: number; totalApprovedDoctors: number; totalAppointments: number; activeAppointments: number; totalRevenue: number; paidAppointments: number; monthlyAppointments: { month: string; appointments: number }[]; topSpecialties: { specialty: string; appointments: number }[]; paidAppointmentsByDoctor: { doctorId: string; name: string; specialty: string; status: string; paidAppointments: number }[] };
 type DoctorApplication = { _id: string; user: { name: string; email: string; phone?: string } | string; specialty: string; qualifications: string[]; registrationNumber: string; consultationFee: number; location: { city: string; address: string }; clinicName?: string; status: "Pending" | "Approved" | "Rejected" | "Suspended"; isVerified: boolean; createdAt: string; department?: { name: string } };
 type AdminSupportPage = { requests: { status: "Open" | "In-Progress" | "Resolved" }[]; pagination: { page: number; totalPages: number } };
 type AdminReviewPage = { pagination: { total: number } };
@@ -86,7 +86,7 @@ export function AdminOverview() {
         <CardDescription>Review doctor applications and platform activity from this dashboard.</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[{ label: "Active users", value: analytics?.totalUsers, icon: Users }, { label: "Approved doctors", value: analytics?.totalApprovedDoctors, icon: UserRoundCheck }, { label: "Active appointments", value: analytics?.activeAppointments, icon: ShieldCheck }, { label: "Pending doctors", value: pendingDoctorCount, icon: UserRound }, { label: "Pending support requests", value: pendingSupportCount, icon: LifeBuoy }, { label: "Pending review requests", value: pendingReviewCount, icon: Star }].map(({ label, value, icon: Icon }) => <div className="rounded-xl border bg-background p-4" key={label}><p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon aria-hidden="true" className="size-4 text-primary" />{label}</p><p className="mt-2 text-2xl font-semibold">{loading ? "—" : (value ?? 0).toLocaleString()}</p></div>)}</div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[{ label: "Active users", value: analytics?.totalUsers, icon: Users }, { label: "Approved doctors", value: analytics?.totalApprovedDoctors, icon: UserRoundCheck }, { label: "Total appointments", value: analytics?.totalAppointments, icon: CalendarDays }, { label: "Pending doctors", value: pendingDoctorCount, icon: UserRound }, { label: "Pending support requests", value: pendingSupportCount, icon: LifeBuoy }, { label: "Pending review requests", value: pendingReviewCount, icon: Star }].map(({ label, value, icon: Icon }) => <div className="rounded-xl border bg-background p-4" key={label}><p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon aria-hidden="true" className="size-4 text-primary" />{label}</p><p className="mt-2 text-2xl font-semibold">{loading ? "—" : (value ?? 0).toLocaleString()}</p></div>)}</div>
       </CardContent>
     </Card>
     <Card>

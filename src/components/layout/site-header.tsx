@@ -13,7 +13,7 @@ const navigation = [
   { href: "/", label: "Home" },
   { href: "/doctors", label: "Find specialists" },
   { href: "/departments", label: "Departments" },
-  { href: "/ai-assistant", label: "AI health assistant" },
+  { href: "/ai-assistant", label: "AI Health Assistant" },
 ];
 
 const dashboardByRole: Record<UserRole, string> = {

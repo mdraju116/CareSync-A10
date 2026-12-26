@@ -2,6 +2,71 @@
 
 CareSync is a responsive telehealth and specialist care interface built with Next.js App Router, React, TypeScript, and Tailwind CSS. It connects to the CareSync Express API for directory data, authentication, appointments, payments, and role-specific workflows.
 
+## Project links
+
+- **Live site:** [caresync-healthcare.vercel.app](https://caresync-healthcare.vercel.app)
+- **Backend:** [care-sync-a10-backend.vercel.app](https://care-sync-a10-backend.vercel.app)
+- **GitHub repository:** [mdraju116/CareSync-A10](https://github.com/mdraju116/CareSync-A10)
+
+## Routes
+
+| Route | Access | Features |
+| --- | --- | --- |
+| `/` | Public | Landing page, featured directory content, and a carousel of latest patient reviews |
+| `/doctors` | Public | Search, filters, and pagination |
+| `/doctors/[doctorId]` | Public | Doctor profile, availability, and save control for patients |
+| `/reviews` | Public | Paginated patient reviews from completed appointments |
+| `/departments` | Public | Active departments with links to filtered doctors |
+| `/login`, `/register` | Public | Patient and doctor account access |
+| `/dashboard/patient` | Patient | Booking analytics and saved specialists |
+| `/dashboard/patient/appointments` | Patient | Upcoming, completed, and cancelled visits with doctor search and status filtering |
+| `/dashboard/patient/payment-history` | Patient | Payment history and invoice downloads |
+| `/dashboard/operator` | Doctor | Appointment analytics |
+| `/dashboard/operator/payment-history` | Doctor | Appointment transactions |
+| `/dashboard/operator/my-patient` | Doctor | Upcoming and completed patient visits with patient search and status filtering, appointment rescheduling, consultation notes, prescriptions, and downloads for completed online visits |
+| `/dashboard/video-consultation/:appointmentId` | Appointment patient or assigned doctor | Authenticated JaaS video consultation for an active paid online appointment |
+| `/dashboard/operator/reviews` | Doctor | Approved patient reviews and rating summary for the signed-in doctor |
+| `/dashboard/admin` | Admin | Doctor application review, pending doctor, open support, and pending review counts, verification, analytics, and top specialist rankings by verified paid appointments |
+| `/dashboard/admin/departments` | Admin | Add, edit, and remove doctor departments |
+| `/dashboard/admin/appointments` | Admin | Total, active, completed, and cancelled appointment counts, plus per-doctor counts of backend-verified paid appointments |
+| `/dashboard/admin/transactions` | Admin | Paginated transaction audit, global paid revenue, and successful transaction count (paid only) |
+| `/dashboard/admin/support` | Admin | Paginated support inbox with manual refresh and request closing |
+| `/dashboard/admin/reviews` | Admin | Paginated patient review requests with approval and rejection controls |
+| `/ai-assistant` | Patient | General health information and directory suggestions |
+| `/profile` | Signed in | Profile details and photo management |
+| `/about`, `/contact` | Public | Product information and support requests |
+
+## Project structure
+
+```text
+care-sync/
+|-- documentation/        # Assignment brief and development plans
+|-- public/               # Static assets
+|-- src/
+|   |-- app/              # App Router routes, layouts, and contact API route
+|   |   |-- (auth)/       # Login and registration
+|   |   |-- (dashboard)/  # Patient, doctor, and admin dashboards
+|   |   `-- (public)/     # Homepage, directory, reviews, and public pages
+|   |-- components/       # Shared auth, layout, UI, and state components
+|   |-- features/         # Domain workflows and feature interfaces
+|   |-- lib/              # API clients, utilities, and document helpers
+|   |-- providers/        # Authentication and theme providers
+|   `-- types/            # Shared TypeScript types
+|-- .env.example          # Environment variable template
+|-- caresync_demo_doctors.json
+|-- components.json       # UI component configuration
+|-- eslint.config.mjs
+|-- next.config.ts
+|-- package.json
+|-- package-lock.json
+|-- tsconfig.json
+`-- README.md
+```
+
+App Router files define routes and compose feature components. Reusable UI belongs in `src/components`, domain workflows in `src/features`, and shared API clients and utilities in `src/lib`.
+
+
+
 ## Requirements
 
 - Node.js 20 or newer
@@ -39,33 +104,6 @@ npm start
 
 The development server defaults to `http://localhost:3000`. Run typecheck, lint, and build sequentially because Next.js generates type files during builds.
 
-## Routes
-
-| Route | Access | Features |
-| --- | --- | --- |
-| `/` | Public | Landing page, featured directory content, and a carousel of latest patient reviews |
-| `/doctors` | Public | Search, filters, and pagination |
-| `/doctors/[doctorId]` | Public | Doctor profile, availability, and save control for patients |
-| `/reviews` | Public | Paginated patient reviews from completed appointments |
-| `/departments` | Public | Active departments with links to filtered doctors |
-| `/login`, `/register` | Public | Patient and doctor account access |
-| `/dashboard/patient` | Patient | Booking analytics and saved specialists |
-| `/dashboard/patient/appointments` | Patient | Upcoming, completed, and cancelled visits with doctor search and status filtering |
-| `/dashboard/patient/payment-history` | Patient | Payment history and invoice downloads |
-| `/dashboard/operator` | Doctor | Appointment analytics |
-| `/dashboard/operator/payment-history` | Doctor | Appointment transactions |
-| `/dashboard/operator/my-patient` | Doctor | Upcoming and completed patient visits with patient search and status filtering, appointment rescheduling, consultation notes, prescriptions, and downloads for completed online visits |
-| `/dashboard/video-consultation/:appointmentId` | Appointment patient or assigned doctor | Authenticated JaaS video consultation for an active paid online appointment |
-| `/dashboard/operator/reviews` | Doctor | Approved patient reviews and rating summary for the signed-in doctor |
-| `/dashboard/admin` | Admin | Doctor application review, pending doctor, open support, and pending review counts, verification, analytics, and top specialist rankings by verified paid appointments |
-| `/dashboard/admin/departments` | Admin | Add, edit, and remove doctor departments |
-| `/dashboard/admin/appointments` | Admin | Total, active, completed, and cancelled appointment counts, plus per-doctor counts of backend-verified paid appointments |
-| `/dashboard/admin/transactions` | Admin | Paginated transaction audit, global paid revenue, and successful transaction count (paid only) |
-| `/dashboard/admin/support` | Admin | Paginated support inbox with manual refresh and request closing |
-| `/dashboard/admin/reviews` | Admin | Paginated patient review requests with approval and rejection controls |
-| `/ai-assistant` | Patient | General health information and directory suggestions |
-| `/profile` | Signed in | Profile details and photo management |
-| `/about`, `/contact` | Public | Product information and support requests |
 
 ## API and authentication
 
