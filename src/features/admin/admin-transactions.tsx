@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CircleDollarSign, LoaderCircle, RefreshCw } from "lucide-react";
+import { CircleCheck, CircleDollarSign, CircleX, LoaderCircle, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,31 @@ type Transaction = { _id: string; tranId: string; bankTransactionId?: string; am
 type TransactionsResponse = { transactions: Transaction[]; pagination: { page: number; limit: number; total: number; totalPages: number } };
 type AdminAnalytics = { totalRevenue: number; paidAppointments: number };
 
+async function countCancelledOrFailedTransactions(): Promise<number | null> {
+  const pageSize = 100;
+  const firstPage = await requestAuth<TransactionsResponse>(`payments/admin?page=1&limit=${pageSize}`, { method: "GET" });
+  if (!firstPage.success) return null;
+
+  let count = firstPage.data.transactions.filter((transaction) => transaction.status === "Cancelled" || transaction.status === "Failed").length;
+  for (let page = 2; page <= firstPage.data.pagination.totalPages; page += 5) {
+    const pages = Array.from(
+      { length: Math.min(5, firstPage.data.pagination.totalPages - page + 1) },
+      (_, index) => page + index,
+    );
+    const results = await Promise.all(
+      pages.map((requestedPage) =>
+        requestAuth<TransactionsResponse>(`payments/admin?page=${requestedPage}&limit=${pageSize}`, { method: "GET" }),
+      ),
+    );
+    if (results.some((result) => !result.success)) return null;
+    count += results.reduce((total, result) => {
+      if (!result.success) return total;
+      return total + result.data.transactions.filter((transaction) => transaction.status === "Cancelled" || transaction.status === "Failed").length;
+    }, 0);
+  }
+  return count;
+}
+
 function idOf(value: string | { _id: string } | null | undefined): string {
   if (!value) return "Unavailable";
   return typeof value === "string" ? value : value._id;
@@ -20,15 +45,18 @@ function idOf(value: string | { _id: string } | null | undefined): string {
 export function AdminTransactions() {
   const [data, setData] = useState<TransactionsResponse | null>(null);
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
+  const [cancelledOrFailedCount, setCancelledOrFailedCount] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (requestedPage = page) => {
-    const [transactionResult, analyticsResult] = await Promise.all([
+    const [transactionResult, analyticsResult, statusCount] = await Promise.all([
       requestAuth<TransactionsResponse>(`payments/admin?page=${requestedPage}&limit=25`, { method: "GET" }),
       requestAuth<AdminAnalytics>("analytics/admin", { method: "GET" }),
+      countCancelledOrFailedTransactions(),
     ]);
+    setCancelledOrFailedCount(statusCount);
     if (!transactionResult.success || !analyticsResult.success) {
       setError(!transactionResult.success ? transactionResult.message : !analyticsResult.success ? analyticsResult.message : "Audit data could not be loaded.");
     } else {
@@ -43,7 +71,7 @@ export function AdminTransactions() {
   }, [load, page]);
 
   return <Card><CardHeader><CardTitle>Transaction audit</CardTitle><CardDescription>Payment references and backend-verified transaction statuses.</CardDescription></CardHeader><CardContent>
-    {analytics && <div className="mb-5 grid gap-3 sm:grid-cols-2"><div className="rounded-xl border p-4"><p className="flex items-center gap-2 text-sm text-muted-foreground"><CircleDollarSign className="size-4 text-primary" />Global paid revenue</p><p className="mt-2 text-xl font-semibold">BDT {analytics.totalRevenue.toLocaleString()}</p></div><div className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">Paid appointments</p><p className="mt-2 text-xl font-semibold">{analytics.paidAppointments.toLocaleString()}</p></div></div>}
+    {analytics && <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><div className="rounded-xl border p-4"><p className="flex items-center gap-2 text-sm text-muted-foreground"><CircleDollarSign className="size-4 text-primary" />Global paid revenue</p><p className="mt-2 text-xl font-semibold">BDT {analytics.totalRevenue.toLocaleString()}</p></div><div className="rounded-xl border p-4"><p className="flex items-center gap-2 text-sm text-muted-foreground"><CircleCheck className="size-4 text-emerald-500" />Successful Transactions</p><p className="mt-2 text-xl font-semibold">{analytics.paidAppointments.toLocaleString()}</p></div><div className="rounded-xl border p-4"><p className="flex items-center gap-2 text-sm text-muted-foreground"><CircleX className="size-4 text-destructive" />Cancelled or Failed Transactions</p><p className="mt-2 text-xl font-semibold">{cancelledOrFailedCount?.toLocaleString() ?? "—"}</p></div></div>}
     {error && <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
     {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading transactions…</p> : data?.transactions.length ? <div className="space-y-3">{data.transactions.map((transaction) => {
       const patient = typeof transaction.patient === "string" ? null : transaction.patient;

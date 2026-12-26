@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, LoaderCircle, RefreshCw } from "lucide-react";
+import { CalendarCheck, CalendarDays, CalendarX, LoaderCircle, RefreshCw, UsersRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,10 +16,20 @@ type DoctorPaidAppointments = {
   paidAppointments: number;
 };
 
-type AdminAnalyticsResponse = { paidAppointmentsByDoctor: DoctorPaidAppointments[] };
+type AdminAnalyticsResponse = {
+  totalAppointments: number;
+  activeAppointments: number;
+  completedAppointments: number;
+  cancelledAppointments: number;
+  paidAppointmentsByDoctor: DoctorPaidAppointments[];
+};
 
 export function AdminPaidAppointments() {
   const [doctors, setDoctors] = useState<DoctorPaidAppointments[]>([]);
+  const [totalAppointments, setTotalAppointments] = useState(0);
+  const [activeAppointments, setActiveAppointments] = useState(0);
+  const [completedAppointments, setCompletedAppointments] = useState(0);
+  const [cancelledAppointments, setCancelledAppointments] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,6 +38,10 @@ export function AdminPaidAppointments() {
     const result = await requestAuth<AdminAnalyticsResponse>("analytics/admin", { method: "GET" });
     if (result.success) {
       setDoctors(result.data.paidAppointmentsByDoctor);
+      setTotalAppointments(result.data.totalAppointments);
+      setActiveAppointments(result.data.activeAppointments);
+      setCompletedAppointments(result.data.completedAppointments);
+      setCancelledAppointments(result.data.cancelledAppointments);
       setError(null);
     } else {
       setError(result.message);
@@ -40,7 +54,31 @@ export function AdminPaidAppointments() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  return <Card>
+  return <div className="space-y-6">
+    <Card>
+      <CardHeader><CardTitle>Appointment totals</CardTitle><CardDescription>All appointment records by current status.</CardDescription></CardHeader>
+      <CardContent>
+        {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading appointment totals…</p> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <article className="rounded-xl border bg-background p-4">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><UsersRound aria-hidden="true" className="size-4 text-primary" />Total appointments</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{totalAppointments.toLocaleString()}</p>
+          </article>
+          <article className="rounded-xl border bg-background p-4">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarCheck aria-hidden="true" className="size-4 text-emerald-500" />Completed appointments</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{completedAppointments.toLocaleString()}</p>
+          </article>
+          <article className="rounded-xl border bg-background p-4">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays aria-hidden="true" className="size-4 text-primary" />Active appointments</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{activeAppointments.toLocaleString()}</p>
+          </article>
+          <article className="rounded-xl border bg-background p-4">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarX aria-hidden="true" className="size-4 text-destructive" />Cancelled appointments</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums">{cancelledAppointments.toLocaleString()}</p>
+          </article>
+        </div>}
+      </CardContent>
+    </Card>
+    <Card>
     <CardHeader>
       <CardTitle>Paid appointments by doctor</CardTitle>
       <CardDescription>Count of backend-verified paid appointments for each doctor.</CardDescription>
@@ -73,5 +111,6 @@ export function AdminPaidAppointments() {
       )}
       {!loading && <Button type="button" variant="ghost" size="sm" className="mt-3" onClick={() => void load()}><RefreshCw aria-hidden="true" className="size-4" />Refresh counts</Button>}
     </CardContent>
-  </Card>;
+    </Card>
+  </div>;
 }

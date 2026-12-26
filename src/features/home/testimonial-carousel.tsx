@@ -46,7 +46,7 @@ export function TestimonialCarousel({ reviews, error, metrics }: { reviews: Publ
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl" id="patient-reviews-heading">Patient reviews</h2>
             <p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground">Reviews come from patients who completed an appointment with a CareSync specialist.</p>
           </div>
-          <Link className={buttonVariants({ variant: "outline" })} href="/reviews">See all reviews</Link>
+          <Link className={buttonVariants({ className: "gap-2" })} href="/reviews">See all reviews <ArrowRight aria-hidden="true" className="size-4" /></Link>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-stretch">
@@ -63,13 +63,13 @@ export function TestimonialCarousel({ reviews, error, metrics }: { reviews: Publ
           </div>
 
           {activeReview ? (
-            <Card aria-label="Patient reviews" aria-roledescription="carousel" className="overflow-hidden border-primary/15 bg-gradient-to-br from-card to-primary/5 shadow-md" role="region">
+            <Card aria-label="Latest patient reviews" aria-roledescription="carousel" className="overflow-hidden border-primary/15 bg-gradient-to-br from-card to-primary/5 shadow-md" role="region">
               <CardContent className="p-5 sm:p-7">
-                <div aria-label={`Review ${activeIndex + 1} of ${reviews.length}`} aria-live="polite" aria-roledescription="slide" className="touch-pan-y" onPointerCancel={() => { swipeStartX.current = null; }} onPointerDown={startSwipe} onPointerUp={finishSwipe} role="group">
+                <div aria-label="Latest patient review" aria-live="polite" aria-roledescription="slide" className="touch-pan-y" onPointerCancel={() => { swipeStartX.current = null; }} onPointerDown={startSwipe} onPointerUp={finishSwipe} role="group">
                   <ReviewCard review={activeReview} />
                 </div>
                 {reviews.length > 1 && <div className="mt-5 flex items-center justify-between gap-4">
-                  <p className="text-xs text-muted-foreground">Swipe or drag to browse · Review {activeIndex + 1} of {reviews.length}</p>
+                  <p className="text-xs text-muted-foreground">Latest patient reviews</p>
                   <div className="flex gap-2">
                     <Button aria-label="Previous patient review" onClick={showPrevious} size="icon" type="button" variant="outline"><ArrowLeft aria-hidden="true" /></Button>
                     <Button aria-label="Next patient review" onClick={showNext} size="icon" type="button" variant="outline"><ArrowRight aria-hidden="true" /></Button>

@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, CalendarDays, CircleCheck, CircleX, Clock3, Download, LoaderCircle, MapPin, RefreshCw, Star } from "lucide-react";
+import { CalendarClock, CalendarDays, CircleCheck, CircleX, Clock3, Download, LoaderCircle, MapPin, RefreshCw, Search, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { requestAuth } from "@/lib/auth-client";
 import { openPrescriptionPrintWindow, printPrescriptionDocument, type PrescriptionDocumentRecord } from "@/lib/prescription-document";
 import { showToast } from "@/lib/toast";
@@ -15,6 +16,7 @@ import type { PatientReviewSummary } from "@/types/reviews";
 
 type DoctorSummary = { _id: string; name?: string; user?: { name?: string } | string; department?: { name?: string } | string | null; clinicName?: string; location?: string | { city?: string; address?: string } };
 type PatientAppointment = { _id: string; doctor: DoctorSummary | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; consultationFee: number; status: "Pending" | "Confirmed" | "In-Progress" | "Completed" | "Cancelled"; rescheduledAt?: string; videoConsultation?: { startedAt?: string; endedAt?: string } };
+type AppointmentFilter = "all" | "upcoming" | "completed" | "cancelled";
 
 const statusVariant = { Pending: "warning", Confirmed: "success", "In-Progress": "default", Completed: "secondary", Cancelled: "outline" } as const;
 
@@ -59,6 +61,8 @@ export function PatientAppointments() {
   const [reviewComment, setReviewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
   const [prescriptionDownloadId, setPrescriptionDownloadId] = useState<string | null>(null);
+  const [doctorSearch, setDoctorSearch] = useState("");
+  const [appointmentFilter, setAppointmentFilter] = useState<AppointmentFilter>("all");
 
   const loadAppointments = useCallback(async () => {
     const [upcomingResult, completedResult, cancelledResult, myReviewsResult] = await Promise.all([
@@ -93,6 +97,11 @@ export function PatientAppointments() {
     const interval = window.setInterval(() => { void loadAppointments(); }, 15_000);
     return () => window.clearInterval(interval);
   }, [loadAppointments, waitingForOnlineConsultation]);
+
+  const searchTerm = doctorSearch.trim().toLocaleLowerCase();
+  const visibleUpcoming = upcoming.filter((appointment) => doctorName(appointment.doctor).toLocaleLowerCase().includes(searchTerm));
+  const visibleCompleted = completed.filter((appointment) => doctorName(appointment.doctor).toLocaleLowerCase().includes(searchTerm));
+  const visibleCancelled = cancelled.filter((appointment) => doctorName(appointment.doctor).toLocaleLowerCase().includes(searchTerm));
 
   async function cancelAppointment() {
     if (!cancelTarget) return;
@@ -161,17 +170,21 @@ export function PatientAppointments() {
   }
 
   return <div className="space-y-6">
-    <Card><CardHeader className="flex-row items-start justify-between gap-4"><div className="flex flex-col gap-1.5"><CardTitle className="inline-flex w-fit items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-primary"><CalendarClock aria-hidden="true" className="size-4" />Upcoming appointments</CardTitle><CardDescription>Your scheduled visits and their current status.</CardDescription></div><Badge aria-label={`${upcoming.length} upcoming appointments`} className="min-w-8 justify-center tabular-nums" variant="outline">{upcoming.length}</Badge></CardHeader><CardContent>
-      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading your appointments…</p> : upcoming.length ? <div className="space-y-3">{upcoming.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={setCancelTarget} cancelling={cancelling && cancelTarget?._id === appointment._id} onReview={openReview} reviewed={reviewedAppointmentIds.has(appointment._id)} />)}</div> : <div className="rounded-xl border border-dashed p-6 text-center"><p className="font-medium">No upcoming appointments</p><p className="mt-1 text-sm text-muted-foreground">Book a visit with a specialist to see it here.</p><Link href="/doctors" className={buttonVariants({ variant: "outline", className: "mt-4" })}>Find a specialist</Link></div>}
+    <Card><CardContent className="grid gap-4 pt-6 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-end">
+      <label className="grid gap-1.5 text-sm font-medium">Search by doctor<div className="relative"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" onChange={(event) => setDoctorSearch(event.target.value)} placeholder="Enter doctor name" type="search" value={doctorSearch} /></div></label>
+      <label className="grid gap-1.5 text-sm font-medium">Appointment status<select aria-label="Filter appointments by status" className="h-10 rounded-lg border border-input bg-background px-3 text-sm" onChange={(event) => setAppointmentFilter(event.target.value as AppointmentFilter)} value={appointmentFilter}><option value="all">All appointments</option><option value="upcoming">Upcoming</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
     </CardContent></Card>
+    {(appointmentFilter === "all" || appointmentFilter === "upcoming") && <Card><CardHeader className="flex-row items-start justify-between gap-4"><div className="flex flex-col gap-1.5"><CardTitle className="inline-flex w-fit items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-primary"><CalendarClock aria-hidden="true" className="size-4" />Upcoming appointments</CardTitle><CardDescription>Your scheduled visits and their current status.</CardDescription></div><Badge aria-label={`${visibleUpcoming.length} upcoming appointments`} className="min-w-8 justify-center tabular-nums" variant="outline">{visibleUpcoming.length}</Badge></CardHeader><CardContent>
+      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Loading your appointments…</p> : visibleUpcoming.length ? <div className="space-y-3">{visibleUpcoming.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={setCancelTarget} cancelling={cancelling && cancelTarget?._id === appointment._id} onReview={openReview} reviewed={reviewedAppointmentIds.has(appointment._id)} />)}</div> : doctorSearch.trim() ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No appointments match this doctor search.</p> : <div className="rounded-xl border border-dashed p-6 text-center"><p className="font-medium">No upcoming appointments</p><p className="mt-1 text-sm text-muted-foreground">Book a visit with a specialist to see it here.</p><Link href="/doctors" className={buttonVariants({ variant: "outline", className: "mt-4" })}>Find a specialist</Link></div>}
+    </CardContent></Card>}
     {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
-    <Card><CardHeader className="flex-row items-start justify-between gap-4"><div className="flex flex-col gap-1.5"><CardTitle className="inline-flex w-fit items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-emerald-600 dark:text-emerald-400"><CircleCheck aria-hidden="true" className="size-4" />Completed appointments</CardTitle><CardDescription>Your previous completed consultations.</CardDescription></div><Badge aria-label={`${completed.length} completed appointments`} className="min-w-8 justify-center tabular-nums" variant="outline">{completed.length}</Badge></CardHeader><CardContent>
-      {loading ? <p className="text-sm text-muted-foreground">Loading visit history…</p> : completed.length ? <div className="space-y-3">{completed.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={setCancelTarget} cancelling={false} onReview={openReview} reviewed={reviewedAppointmentIds.has(appointment._id)} onDownloadPrescription={downloadPatientPrescription} downloadingPrescription={prescriptionDownloadId === appointment._id} />)}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Completed visits will appear here.</p>}
+    {(appointmentFilter === "all" || appointmentFilter === "completed") && <Card><CardHeader className="flex-row items-start justify-between gap-4"><div className="flex flex-col gap-1.5"><CardTitle className="inline-flex w-fit items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-emerald-600 dark:text-emerald-400"><CircleCheck aria-hidden="true" className="size-4" />Completed appointments</CardTitle><CardDescription>Your previous completed consultations.</CardDescription></div><Badge aria-label={`${visibleCompleted.length} completed appointments`} className="min-w-8 justify-center tabular-nums" variant="outline">{visibleCompleted.length}</Badge></CardHeader><CardContent>
+      {loading ? <p className="text-sm text-muted-foreground">Loading visit history…</p> : visibleCompleted.length ? <div className="space-y-3">{visibleCompleted.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={setCancelTarget} cancelling={false} onReview={openReview} reviewed={reviewedAppointmentIds.has(appointment._id)} onDownloadPrescription={downloadPatientPrescription} downloadingPrescription={prescriptionDownloadId === appointment._id} />)}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{doctorSearch.trim() ? "No appointments match this doctor search." : "Completed visits will appear here."}</p>}
       {!loading && error && <button type="button" onClick={() => void loadAppointments()} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mt-3")}><RefreshCw aria-hidden="true" className="mr-2 size-4" />Try again</button>}
-    </CardContent></Card>
-    <Card><CardHeader className="flex-row items-start justify-between gap-4"><div className="flex flex-col gap-1.5"><CardTitle className="inline-flex w-fit items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-destructive"><CircleX aria-hidden="true" className="size-4" />Cancelled appointments</CardTitle><CardDescription>Visits you have cancelled.</CardDescription></div><Badge aria-label={`${cancelled.length} cancelled appointments`} className="min-w-8 justify-center tabular-nums" variant="outline">{cancelled.length}</Badge></CardHeader><CardContent>
-      {loading ? <p className="text-sm text-muted-foreground">Loading cancellation history…</p> : cancelled.length ? <div className="space-y-3">{cancelled.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={setCancelTarget} cancelling={false} onReview={openReview} reviewed={reviewedAppointmentIds.has(appointment._id)} />)}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Cancelled appointments will appear here.</p>}
-    </CardContent></Card>
+    </CardContent></Card>}
+    {(appointmentFilter === "all" || appointmentFilter === "cancelled") && <Card><CardHeader className="flex-row items-start justify-between gap-4"><div className="flex flex-col gap-1.5"><CardTitle className="inline-flex w-fit items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-destructive"><CircleX aria-hidden="true" className="size-4" />Cancelled appointments</CardTitle><CardDescription>Visits you have cancelled.</CardDescription></div><Badge aria-label={`${visibleCancelled.length} cancelled appointments`} className="min-w-8 justify-center tabular-nums" variant="outline">{visibleCancelled.length}</Badge></CardHeader><CardContent>
+      {loading ? <p className="text-sm text-muted-foreground">Loading cancellation history…</p> : visibleCancelled.length ? <div className="space-y-3">{visibleCancelled.map((appointment) => <AppointmentCard key={appointment._id} appointment={appointment} onCancel={setCancelTarget} cancelling={false} onReview={openReview} reviewed={reviewedAppointmentIds.has(appointment._id)} />)}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{doctorSearch.trim() ? "No appointments match this doctor search." : "Cancelled appointments will appear here."}</p>}
+    </CardContent></Card>}
     <Dialog open={Boolean(cancelTarget)} onOpenChange={(open) => { if (!open && !cancelling) setCancelTarget(null); }}>
       <DialogContent>
         <DialogTitle>Cancel appointment?</DialogTitle>

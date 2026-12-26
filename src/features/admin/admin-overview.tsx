@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Award, HeartPulse, LoaderCircle, RefreshCw, ShieldCheck, Users, UserRoundCheck } from "lucide-react";
+import { Award, HeartPulse, LifeBuoy, LoaderCircle, RefreshCw, ShieldCheck, Star, Users, UserRound, UserRoundCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,24 +10,58 @@ import { showToast } from "@/lib/toast";
 
 type AdminAnalytics = { totalUsers: number; totalApprovedDoctors: number; activeAppointments: number; totalRevenue: number; paidAppointments: number; monthlyAppointments: { month: string; appointments: number }[]; topSpecialties: { specialty: string; appointments: number }[]; paidAppointmentsByDoctor: { doctorId: string; name: string; specialty: string; status: string; paidAppointments: number }[] };
 type DoctorApplication = { _id: string; user: { name: string; email: string; phone?: string } | string; specialty: string; qualifications: string[]; registrationNumber: string; consultationFee: number; location: { city: string; address: string }; clinicName?: string; status: "Pending" | "Approved" | "Rejected" | "Suspended"; isVerified: boolean; createdAt: string; department?: { name: string } };
+type AdminSupportPage = { requests: { status: "Open" | "In-Progress" | "Resolved" }[]; pagination: { page: number; totalPages: number } };
+type AdminReviewPage = { pagination: { total: number } };
 const statuses = ["Pending", "Approved", "Rejected", "Suspended"] as const;
+
+async function loadOpenSupportRequestCount(): Promise<{ success: true; data: number } | { success: false; message: string }> {
+  const firstPage = await requestAuth<AdminSupportPage>("contact/admin?page=1&limit=100", { method: "GET" });
+  if (!firstPage.success) return { success: false, message: firstPage.message };
+
+  const requests = [...firstPage.data.requests];
+  for (let page = 2; page <= firstPage.data.pagination.totalPages; page += 5) {
+    const pageResults = await Promise.all(Array.from({ length: Math.min(5, firstPage.data.pagination.totalPages - page + 1) }, (_, index) =>
+      requestAuth<AdminSupportPage>(`contact/admin?page=${page + index}&limit=100`, { method: "GET" }),
+    ));
+    const failedPage = pageResults.find((result) => !result.success);
+    if (failedPage && !failedPage.success) return { success: false, message: failedPage.message };
+    for (const result of pageResults) if (result.success) requests.push(...result.data.requests);
+  }
+
+  return { success: true, data: requests.filter((request) => request.status === "Open").length };
+}
 
 export function AdminOverview() {
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
   const [applications, setApplications] = useState<DoctorApplication[]>([]);
+  const [pendingDoctorCount, setPendingDoctorCount] = useState(0);
+  const [pendingSupportCount, setPendingSupportCount] = useState(0);
+  const [pendingReviewCount, setPendingReviewCount] = useState(0);
   const [filter, setFilter] = useState<(typeof statuses)[number]>("Pending");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [analyticsResult, applicationsResult] = await Promise.all([
+    const applicationsRequest = requestAuth<DoctorApplication[]>(`doctors/admin/applications?status=${filter}`, { method: "GET" });
+    const pendingApplicationsRequest = filter === "Pending" ? applicationsRequest : requestAuth<DoctorApplication[]>("doctors/admin/applications?status=Pending", { method: "GET" });
+    const [analyticsResult, applicationsResult, pendingApplicationsResult, supportResult, reviewsResult] = await Promise.all([
       requestAuth<AdminAnalytics>("analytics/admin", { method: "GET" }),
-      requestAuth<DoctorApplication[]>(`doctors/admin/applications?status=${filter}`, { method: "GET" }),
+      applicationsRequest,
+      pendingApplicationsRequest,
+      loadOpenSupportRequestCount(),
+      requestAuth<AdminReviewPage>("reviews/admin/requests?page=1&limit=1", { method: "GET" }),
     ]);
-    if (!analyticsResult.success || !applicationsResult.success) {
-      setError(!analyticsResult.success ? analyticsResult.message : !applicationsResult.success ? applicationsResult.message : "Admin data could not be loaded.");
-    } else { setAnalytics(analyticsResult.data); setApplications(applicationsResult.data); setError(null); }
+    if (!analyticsResult.success || !applicationsResult.success || !pendingApplicationsResult.success || !supportResult.success || !reviewsResult.success) {
+      setError(!analyticsResult.success ? analyticsResult.message : !applicationsResult.success ? applicationsResult.message : !pendingApplicationsResult.success ? pendingApplicationsResult.message : !supportResult.success ? supportResult.message : !reviewsResult.success ? reviewsResult.message : "Admin data could not be loaded.");
+    } else {
+      setAnalytics(analyticsResult.data);
+      setApplications(applicationsResult.data);
+      setPendingDoctorCount(pendingApplicationsResult.data.length);
+      setPendingSupportCount(supportResult.data);
+      setPendingReviewCount(reviewsResult.data.pagination.total);
+      setError(null);
+    }
     setLoading(false);
   }, [filter]);
   useEffect(() => {
@@ -52,7 +86,7 @@ export function AdminOverview() {
         <CardDescription>Review doctor applications and platform activity from this dashboard.</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="grid gap-3 sm:grid-cols-3">{[{ label: "Active users", value: analytics?.totalUsers, icon: Users }, { label: "Approved doctors", value: analytics?.totalApprovedDoctors, icon: UserRoundCheck }, { label: "Active appointments", value: analytics?.activeAppointments, icon: ShieldCheck }].map(({ label, value, icon: Icon }) => <div className="rounded-xl border bg-background p-4" key={label}><p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon aria-hidden="true" className="size-4 text-primary" />{label}</p><p className="mt-2 text-2xl font-semibold">{loading ? "—" : (value ?? 0).toLocaleString()}</p></div>)}</div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[{ label: "Active users", value: analytics?.totalUsers, icon: Users }, { label: "Approved doctors", value: analytics?.totalApprovedDoctors, icon: UserRoundCheck }, { label: "Active appointments", value: analytics?.activeAppointments, icon: ShieldCheck }, { label: "Pending doctors", value: pendingDoctorCount, icon: UserRound }, { label: "Pending support requests", value: pendingSupportCount, icon: LifeBuoy }, { label: "Pending review requests", value: pendingReviewCount, icon: Star }].map(({ label, value, icon: Icon }) => <div className="rounded-xl border bg-background p-4" key={label}><p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon aria-hidden="true" className="size-4 text-primary" />{label}</p><p className="mt-2 text-2xl font-semibold">{loading ? "—" : (value ?? 0).toLocaleString()}</p></div>)}</div>
       </CardContent>
     </Card>
     <Card>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, CircleCheck, Download, FileText, LoaderCircle, Paperclip, Plus, Stethoscope, Trash2, Video } from "lucide-react";
+import { CalendarClock, CircleCheck, Download, FileText, LoaderCircle, Paperclip, Plus, Search, Stethoscope, Trash2, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import { showToast } from "@/lib/toast";
 type Patient = { _id: string; name?: string; email?: string; phone?: string };
 type ConsultationAttachment = { fileName: string; url: string; contentType: string; sizeBytes: number };
 type QueueItem = { _id: string; patient: Patient | string; slot?: { mode: "Online" | "In-Person" } | string | null; date: string; startTime: string; endTime: string; status: "Pending" | "Confirmed" | "In-Progress" | "Completed"; attendance: "NotMarked" | "Attended" | "NoShow"; rescheduledAt?: string; consultationNotes?: string; attachments?: ConsultationAttachment[]; videoConsultation?: { roomName?: string; startedAt?: string; endedAt?: string } };
+type QueueFilter = "all" | "upcoming" | "completed";
 type RescheduleSlot = { _id: string; date: string; startTime: string; endTime: string; consultationFee: number; mode: "Online" | "In-Person"; isBooked: boolean };
 type SavedPrescription = PrescriptionDocumentRecord;
 type MedicationForm = { name: string; dosage: string; dosageUnit: string; customDosageUnit: string; frequency: string; time: string; duration: string; instructions: string };
@@ -80,8 +81,12 @@ export function OperatorQueue() {
   const [selectedSlotId, setSelectedSlotId] = useState("");
   const [rescheduledIds, setRescheduledIds] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState<string | null>(null);
-  const upcoming = queue.filter((item) => item.status !== "Completed");
-  const completed = queue.filter((item) => item.status === "Completed");
+  const [patientSearch, setPatientSearch] = useState("");
+  const [queueFilter, setQueueFilter] = useState<QueueFilter>("all");
+  const searchTerm = patientSearch.trim().toLocaleLowerCase();
+  const matchesPatient = (item: QueueItem) => (typeof item.patient === "string" ? "" : item.patient.name || "").toLocaleLowerCase().includes(searchTerm);
+  const upcoming = queue.filter((item) => item.status !== "Completed" && matchesPatient(item));
+  const completed = queue.filter((item) => item.status === "Completed" && matchesPatient(item));
 
   const loadQueue = useCallback(async () => {
     const result = await requestAuth<QueueItem[]>("appointments/operator/queue", { method: "GET" });
@@ -332,18 +337,23 @@ export function OperatorQueue() {
     setBusyId(null);
   }
 
-  return <div className="space-y-6"><Card>
+  return <div className="space-y-6">
+    <Card><CardContent className="grid gap-4 pt-6 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-end">
+      <label className="grid gap-1.5 text-sm font-medium">Search by patient<div className="relative"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" onChange={(event) => setPatientSearch(event.target.value)} placeholder="Enter patient name" type="search" value={patientSearch} /></div></label>
+      <label className="grid gap-1.5 text-sm font-medium">Appointment status<select aria-label="Filter appointments by status" className="h-10 rounded-lg border border-input bg-background px-3 text-sm" onChange={(event) => setQueueFilter(event.target.value as QueueFilter)} value={queueFilter}><option value="all">All appointments</option><option value="upcoming">Upcoming</option><option value="completed">Completed</option></select></label>
+    </CardContent></Card>
+    {(queueFilter === "all" || queueFilter === "upcoming") && <Card>
     <CardHeader className="flex-row items-start justify-between gap-4"><div className="flex flex-col gap-1.5"><CardTitle className="inline-flex w-fit items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-primary"><CalendarClock aria-hidden="true" className="size-4" />Upcoming appointments</CardTitle><CardDescription>Manage scheduled visits, attendance and consultation records.</CardDescription></div><Badge aria-label={`${upcoming.length} upcoming appointments`} className="min-w-8 justify-center tabular-nums" variant="outline">{upcoming.length}</Badge></CardHeader>
     <CardContent>
       {error && <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
-      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading patient queue…</p> : upcoming.length ? <div className="space-y-4">{upcoming.map((item) => {
+      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading patient queue…</p> : upcoming.length ? <div className="space-y-3">{upcoming.map((item) => {
         const patient = typeof item.patient === "string" ? null : item.patient;
         const mode = item.slot && typeof item.slot !== "string" ? item.slot.mode : null;
         const isOnline = mode === "Online";
         const isInPerson = mode === "In-Person";
         const busy = busyId === item._id;
         const panel = activePanel?.startsWith(`${item._id}:`) ? activePanel.split(":")[1] : null;
-        return <article key={item._id} className="rounded-xl border p-4 sm:p-5">
+        return <article key={item._id} className="rounded-xl border p-3 sm:p-4">
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{patient?.name || "Patient"}</h3><p className="mt-1 text-sm text-muted-foreground">{patient?.email || ""}{patient?.phone ? ` · ${patient.phone}` : ""}</p></div><div className="flex flex-wrap items-center gap-2">{mode && <Badge variant={isOnline ? "secondary" : "outline"}>{isOnline ? "Online" : "In-person"}</Badge>}<Badge variant={item.status === "In-Progress" ? "default" : item.status === "Confirmed" ? "success" : "warning"}>{item.status}</Badge></div></div>
           <p className="mt-3 text-sm">{item.date} · {item.startTime}–{item.endTime}{(item.rescheduledAt || rescheduledIds.has(item._id)) && <span className="ml-2 font-semibold text-red-600 dark:text-red-400">Rescheduled</span>}</p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -417,16 +427,17 @@ export function OperatorQueue() {
             <div className="flex gap-2"><Button type="submit" size="sm" disabled={busy}>{busy ? "Issuing…" : "Issue prescription"}</Button><Button type="button" size="sm" variant="ghost" onClick={() => setActivePanel(null)}>Close</Button></div>
           </form>}
         </article>;
-      })}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No upcoming appointments are in your queue.</p>}
+      })}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{patientSearch.trim() ? "No upcoming appointments match this patient search." : "No upcoming appointments are in your queue."}</p>}
     </CardContent>
-    </Card><Card>
+    </Card>}
+    {(queueFilter === "all" || queueFilter === "completed") && <Card>
     <CardHeader className="flex-row items-start justify-between gap-4"><div className="flex flex-col gap-1.5"><CardTitle className="inline-flex w-fit items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-emerald-600 dark:text-emerald-400"><CircleCheck aria-hidden="true" className="size-4" />Completed appointments</CardTitle><CardDescription>Your previous completed patient visits.</CardDescription></div><Badge aria-label={`${completed.length} completed appointments`} className="min-w-8 justify-center tabular-nums" variant="outline">{completed.length}</Badge></CardHeader>
     <CardContent>
-      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading visit history…</p> : completed.length ? <div className="space-y-4">{completed.map((item) => {
+      {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Loading visit history…</p> : completed.length ? <div className="space-y-3">{completed.map((item) => {
         const patient = typeof item.patient === "string" ? null : item.patient;
         const mode = item.slot && typeof item.slot !== "string" ? item.slot.mode : null;
         const busy = busyId === item._id;
-        return <article key={item._id} className="rounded-xl border p-4 sm:p-5">
+        return <article key={item._id} className="rounded-xl border p-3 sm:p-4">
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{patient?.name || "Patient"}</h3><p className="mt-1 text-sm text-muted-foreground">{patient?.email || ""}{patient?.phone ? ` · ${patient.phone}` : ""}</p></div><div className="flex flex-wrap items-center gap-2">{mode === "Online" && <Button type="button" size="sm" variant="outline" disabled={busy} aria-label={busy ? "Preparing prescription download" : "Download prescription"} onClick={() => void downloadAppointmentPrescription(item, patient?.name || "Patient")}>{busy ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Download aria-hidden="true" className="size-4" />}Prescription</Button>}{mode && <Badge variant={mode === "Online" ? "secondary" : "outline"}>{mode === "Online" ? "Online" : "In-person"}</Badge>}<Badge variant="secondary">Completed</Badge></div></div>
           <p className="mt-3 text-sm">{item.date} · {item.startTime}–{item.endTime}</p>
           {(item.consultationNotes?.trim() || item.attachments?.length) ? <section aria-label="Consultation record" className="mt-4 space-y-3 rounded-xl bg-muted/50 p-4">
@@ -435,7 +446,8 @@ export function OperatorQueue() {
             {(item.attachments?.length || 0) > 0 && <div className="space-y-1"><p className="text-xs font-medium text-muted-foreground">Attachments</p><ul className="space-y-1">{item.attachments?.map((attachment) => <li key={attachment.url}><a className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline" href={attachmentHref(attachment.url)} rel="noreferrer" target="_blank"><Paperclip aria-hidden="true" className="size-3.5" />{attachment.fileName}</a></li>)}</ul></div>}
           </section> : <p className="mt-4 text-sm text-muted-foreground">No consultation notes or attachments saved.</p>}
         </article>;
-      })}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Completed visits will appear here.</p>}
+      })}</div> : <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{patientSearch.trim() ? "No completed appointments match this patient search." : "Completed visits will appear here."}</p>}
     </CardContent>
-    </Card></div>;
+    </Card>}
+  </div>;
 }

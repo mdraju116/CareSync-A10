@@ -28,10 +28,10 @@ function AppointmentCountCard({
 }) {
   const total = online + inPerson;
   return (
-    <article className="rounded-xl border p-5">
+    <article className="rounded-xl border p-4">
       <p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon aria-hidden="true" className="size-4 text-primary" />{title}</p>
-      <p className="mt-3 text-3xl font-semibold">{loading ? <LoaderCircle aria-label={`Loading ${title.toLowerCase()}`} className="size-6 animate-spin" /> : total.toLocaleString()}</p>
-      <div className="mt-3 flex flex-wrap gap-2 text-xs">
+      <p className="mt-2 text-2xl font-semibold">{loading ? <LoaderCircle aria-label={`Loading ${title.toLowerCase()}`} className="size-5 animate-spin" /> : total.toLocaleString()}</p>
+      <div className="mt-2 flex flex-wrap gap-2 text-xs">
         <span className="rounded-full bg-muted px-2.5 py-1.5">Online: <strong>{loading ? "—" : online.toLocaleString()}</strong></span>
         <span className="rounded-full bg-muted px-2.5 py-1.5">In-person: <strong>{loading ? "—" : inPerson.toLocaleString()}</strong></span>
       </div>

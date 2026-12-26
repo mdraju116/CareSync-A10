@@ -43,18 +43,24 @@ The development server defaults to `http://localhost:3000`. Run typecheck, lint,
 
 | Route | Access | Features |
 | --- | --- | --- |
-| `/` | Public | Landing page and featured directory content |
+| `/` | Public | Landing page, featured directory content, and a carousel of latest patient reviews |
 | `/doctors` | Public | Search, filters, and pagination |
 | `/doctors/[doctorId]` | Public | Doctor profile, availability, and save control for patients |
 | `/reviews` | Public | Paginated patient reviews from completed appointments |
 | `/departments` | Public | Active departments with links to filtered doctors |
 | `/login`, `/register` | Public | Patient and doctor account access |
-| `/dashboard/patient` | Patient | Upcoming and completed appointment history, prescription downloads for completed online appointments, payment history, invoices, saved specialists, and booking analytics |
-| `/dashboard/operator` | Doctor | Available and booked slot management, appointment rescheduling, upcoming and completed patient visits, consultation notes, prescriptions, downloadable prescriptions for completed online visits, payment history, and analytics |
+| `/dashboard/patient` | Patient | Booking analytics and saved specialists |
+| `/dashboard/patient/appointments` | Patient | Upcoming, completed, and cancelled visits with doctor search and status filtering |
+| `/dashboard/patient/payment-history` | Patient | Payment history and invoice downloads |
+| `/dashboard/operator` | Doctor | Appointment analytics |
+| `/dashboard/operator/payment-history` | Doctor | Appointment transactions |
+| `/dashboard/operator/my-patient` | Doctor | Upcoming and completed patient visits with patient search and status filtering, appointment rescheduling, consultation notes, prescriptions, and downloads for completed online visits |
 | `/dashboard/video-consultation/:appointmentId` | Appointment patient or assigned doctor | Authenticated JaaS video consultation for an active paid online appointment |
 | `/dashboard/operator/reviews` | Doctor | Approved patient reviews and rating summary for the signed-in doctor |
-| `/dashboard/admin` | Admin | Doctor application review, verification, user accounts, transaction audit, analytics, and top specialist rankings by verified paid appointments |
-| `/dashboard/admin/appointments` | Admin | Per-doctor counts of backend-verified paid appointments |
+| `/dashboard/admin` | Admin | Doctor application review, pending doctor, open support, and pending review counts, verification, analytics, and top specialist rankings by verified paid appointments |
+| `/dashboard/admin/departments` | Admin | Add, edit, and remove doctor departments |
+| `/dashboard/admin/appointments` | Admin | Total, active, completed, and cancelled appointment counts, plus per-doctor counts of backend-verified paid appointments |
+| `/dashboard/admin/transactions` | Admin | Paginated transaction audit, global paid revenue, and successful transaction count (paid only) |
 | `/dashboard/admin/support` | Admin | Paginated support inbox with manual refresh and request closing |
 | `/dashboard/admin/reviews` | Admin | Paginated patient review requests with approval and rejection controls |
 | `/ai-assistant` | Patient | General health information and directory suggestions |
